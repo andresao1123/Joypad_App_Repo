@@ -11,3 +11,16 @@ Group Name:
 
 1. Huynh Chau Hai Trieu - 1257137
 
+
+
+Project Features: 
+    1. Registration: 
+        1.1: Register new account
+        1.2: OTP code confirm via email
+
+    2. Login
+        1.1: Login
+        1.2: Forgot password
+
+
+     

@@ -10,6 +10,7 @@ Project Description:
 Group Name: 
 
 1. Huynh Chau Hai Trieu - 1257137
+2. Andres Felipe Sanchez Perez - 1267907
 
 
 
@@ -19,8 +20,28 @@ Project Features:
         1.2: OTP code confirm via email
 
     2. Login
-        1.1: Login
-        1.2: Forgot password
+        2.1: Login
+        2.2: Forgot password
+    
+    3. Game Comments and rating
+        4.1 Users can create a comment and star rate (in a 1 to 5 scale) a game
+        4.2 Users can edit uploaded comment
+        4.3 Users can erase uploaded comment
+    
+    4. Game discussion
+        5.1 Users can create a new discussion topic
+        5.2 Users can answer to a discussion topic
+        5.3 Users can up or down vote an answer
+        5.4 Users can order by category
+        5.5 Users can search a topic
+    
+    5. Notifications
+        6.1 Users can give permission for notification
+        6.2 Users can set preferences for receiving notifications for whislist, games in discount, etc
+        6.3 Users can touch the notification to open the app in the notification game
+
+
+
 
 
      

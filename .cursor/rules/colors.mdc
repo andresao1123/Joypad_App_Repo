@@ -1,0 +1,5 @@
+---
+description: ALL the colors should be from the @/constants/Colors.ts. NO HARDCODED COLORS. Use useColors() hook to automatically get the needed colors depending on the current theme.
+globs:
+alwaysApply: true
+---

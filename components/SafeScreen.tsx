@@ -1,3 +1,4 @@
+import useColors from "@/hooks/useColors";
 import React from "react";
 import { ViewStyle } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -15,12 +16,14 @@ export default function SafeScreen({
   edges,
   backgroundColor,
 }: SafeScreenProps) {
+  const colors = useColors();
+
   return (
     <SafeAreaView
       style={[
         {
           flex: 1,
-          backgroundColor: backgroundColor || "transparent",
+          backgroundColor: backgroundColor || colors.secondary,
         },
         style,
       ]}

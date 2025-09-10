@@ -10,13 +10,17 @@ const primary = "#f8f32b";
 const secondary = "#2b2d42";
 const tertiary = "#8d99ae";
 
+const error = "#ff6b6b";
+
 export const Colors = {
   light: {
     primary,
     secondary,
     tertiary,
 
-    text: "#11181C",
+    error,
+
+    text: "#fff",
     background: "#000",
     tint: tintColorLight,
 
@@ -29,7 +33,9 @@ export const Colors = {
     secondary,
     tertiary,
 
-    text: "#ECEDEE",
+    error,
+
+    text: "#fff",
     background: "#151718",
     tint: tintColorDark,
     icon: "#9BA1A6",

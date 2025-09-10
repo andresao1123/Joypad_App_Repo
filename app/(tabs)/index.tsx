@@ -1,12 +1,52 @@
 import SafeScreen from "@/components/SafeScreen";
-import { Text, View } from "react-native";
+import { ThemedText } from "@/components/ThemedText";
+import GameList from "@/components/home/GameList";
+import useGamesApi from "@/hooks/api/useGames";
+import useColors from "@/hooks/useColors";
+import { Game } from "@/models/Game";
 
 export default function HomeScreen() {
+  const { data, isLoading, error } = useGamesApi();
+  const colors = useColors();
+
+  const handleGamePress = (game: Game) => {
+    console.log("Game pressed:", game.name);
+    // TODO: Navigate to game details screen
+  };
+
   return (
     <SafeScreen>
-      <View>
-        <Text>Home</Text>
-      </View>
+      <ThemedText
+        style={{
+          fontSize: 28,
+          fontWeight: "bold",
+          textAlign: "center",
+          marginTop: 20,
+          marginBottom: 10,
+        }}
+        type="title"
+      >
+        Game Library
+      </ThemedText>
+
+      <GameList
+        games={data?.results || []}
+        isLoading={isLoading}
+        onGamePress={handleGamePress}
+      />
+
+      {error && (
+        <ThemedText
+          style={{
+            textAlign: "center",
+            marginTop: 20,
+            color: colors.error,
+            fontSize: 16,
+          }}
+        >
+          Failed to load games. Please try again.
+        </ThemedText>
+      )}
     </SafeScreen>
   );
 }

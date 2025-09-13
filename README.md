@@ -1,5 +1,6 @@
 # Joypad_App_Repo
 
+Group Identity: S1G1
 FOL Group Id: 01
 
 ## Project Overview

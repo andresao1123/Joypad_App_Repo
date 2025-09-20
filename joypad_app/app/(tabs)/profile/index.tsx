@@ -47,7 +47,7 @@ export default function ProfileMenuScreen() {
   return (
     <View style={styles.screen}>
       <View style={styles.left}>
-        <Pressable onPress={() => router.push("/profile/notification")}>
+        <Pressable onPress={() => {/*  */}}>
           <Text style={styles.menuText}>Overview</Text>
         </Pressable>
 
@@ -89,10 +89,10 @@ export default function ProfileMenuScreen() {
           <Text style={styles.label}>Add</Text>
         </View>
 
-        <View style={styles.action}>
+        <Pressable style={styles.action} onPress={() => router.push("/profile/notification")}>
           <View style={styles.circle}><Text style={styles.icon}>🔔</Text></View>
           <Text style={styles.label}>Notifications</Text>
-        </View>
+        </Pressable>
 
         <View style={styles.action}>
           <View style={styles.circle}><Text style={styles.icon}>⚙️</Text></View>
@@ -131,7 +131,11 @@ const styles = StyleSheet.create({
   },
   bold: { fontWeight: "700" },
 
-  action: { alignItems: "center", gap: 4 },
+  action: { 
+    alignItems: "center", 
+    gap: 4
+  },
+
   circle: {
     width: 56,
     height: 56,
@@ -141,6 +145,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden"
   },
+
   icon: { color: "white", fontSize: 20, fontWeight: "700" },
   label: { fontSize: 12, color: "#777" },
 

@@ -1,3 +1,4 @@
+import { GamesResponse } from "@/models/Game";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 
@@ -12,7 +13,7 @@ const getGames = async () => {
 };
 
 export default function useGamesApi() {
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error } = useQuery<GamesResponse>({
     queryKey: ["games"],
     queryFn: () => getGames(),
   });

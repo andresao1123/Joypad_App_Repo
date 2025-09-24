@@ -1,0 +1,130 @@
+import * as SecureStore from "expo-secure-store";
+import * as Crypto from "expo-crypto";
+import { Platform } from "react-native";
+
+const host = process.env.EXPO_PUBLIC_JOYPAD_API_HOST!;
+
+async function getClientId() {
+  let clientId = await SecureStore.getItemAsync("clientId");
+  if (clientId) return clientId;
+
+  const randomBytes = Array.from(Crypto.getRandomValues(new Uint8Array(16)))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+
+  const timestamp = Date.now().toString(16);
+  const dataToHash = timestamp + randomBytes + getDeviceFingerprint();
+
+  clientId = await Crypto.digestStringAsync(
+    Crypto.CryptoDigestAlgorithm.SHA256,
+    dataToHash
+  );
+
+  await SecureStore.setItemAsync("clientId", clientId);
+  return clientId;
+}
+
+function getDeviceFingerprint(): string {
+  try {
+    const fingerprint = [Platform.OS, Platform.Version].join("|");
+
+    return fingerprint;
+  } catch {
+    return "unknown";
+  }
+}
+
+let cachedToken: string | null = null;
+let tokenExpiry: number = 0;
+
+export async function fetchToken() {
+  if (cachedToken && Date.now() < tokenExpiry) {
+    return cachedToken;
+  }
+
+  const clientId = await getClientId();
+
+  try {
+    const response = await fetch(`${host}/getToken`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "User-Agent": "JoypadApp/1.0",
+      },
+      body: JSON.stringify({ clientId }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+
+    const data = await response.json();
+
+    if (!data.token) {
+      throw new Error("No token received from server");
+    }
+
+    cachedToken = data.token;
+    const expiresInMs = (data.expires_in || 300) * 1000; // Default 5 min
+    tokenExpiry = Date.now() + expiresInMs - 30000;
+
+    return cachedToken;
+  } catch (error) {
+    console.error("Token fetch failed:", error);
+    cachedToken = null;
+    tokenExpiry = 0;
+    throw error;
+  }
+}
+
+export function clearTokenCache() {
+  cachedToken = null;
+  tokenExpiry = 0;
+}
+
+export function isTokenValid(): boolean {
+  return cachedToken !== null && Date.now() < tokenExpiry;
+}
+
+export async function authenticatedFetch(
+  url: string,
+  options: RequestInit = {}
+) {
+  const token = await fetchToken();
+
+  const authenticatedOptions: RequestInit = {
+    ...options,
+    headers: {
+      ...options.headers,
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+  };
+
+  const response = await fetch(host + url, authenticatedOptions);
+
+  if (response.status === 401 || response.status === 403) {
+    clearTokenCache();
+    const newToken = await fetchToken();
+
+    authenticatedOptions.headers = {
+      ...authenticatedOptions.headers,
+      Authorization: `Bearer ${newToken}`,
+    };
+
+    const newResponse = await fetch(host + url, authenticatedOptions);
+
+    const newData = await newResponse.json();
+    console.log(newData);
+
+    return newResponse;
+  }
+  const data = await response.json();
+
+  return data;
+}
+
+export async function resetClientId() {
+  await SecureStore.deleteItemAsync("clientId");
+  clearTokenCache();
+}

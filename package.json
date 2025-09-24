@@ -3,10 +3,7 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "concurrently --names \"APP,API\" --raw \"npm run start:app\" \"npm run start:api\"",
-    "start:app": "cd joypad_app && npx expo start --no-dev --minify",
-    "start:api": "cd joypad_api && npx ts-node-dev --respawn --transpile-only src/index.ts"
+    "start": "ts-node-dev --respawn --transpile-only start.ts"
   },
   "repository": {
     "type": "git",
@@ -20,6 +17,10 @@
   "homepage": "https://github.com/HTrieuhehe/Joypad_App_Repo#readme",
   "description": "",
   "devDependencies": {
-    "concurrently": "^9.2.1"
+    "concurrently": "^9.2.1",
+    "ts-node-dev": "^2.0.0"
+  },
+  "dependencies": {
+    "typescript": "^5.9.2"
   }
 }

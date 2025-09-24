@@ -17,7 +17,6 @@ app.post("/getToken", validateTokenRequest, (req, res) => {
     const token = generateToken({
       clientId,
       role: "mobile_app",
-      // Opcional: agregar más datos al token
       platform: req.headers["user-agent"]?.includes("iOS") ? "ios" : "android",
       issued_at: Math.floor(Date.now() / 1000),
     });

@@ -12,8 +12,7 @@ export default function ProfileMenuScreen() {
   //fetch get from API
   useEffect(() => {
     
-    //mock data for example before API (not have yet)
-
+    //mock data for test before API (not have yet)
     setTimeout(() => {
       const mock: User = {
         id: "123",
@@ -94,10 +93,10 @@ export default function ProfileMenuScreen() {
           <Text style={styles.label}>Notifications</Text>
         </Pressable>
 
-        <View style={styles.action}>
+        <Pressable style={styles.action} onPress={() => router.push("/profile/updateProfile")}>
           <View style={styles.circle}><Text style={styles.icon}>⚙️</Text></View>
-          <Text style={styles.label}>Settings</Text>
-        </View>
+          <Text style={styles.label}>Setting</Text>
+        </Pressable>
 
         <View style={styles.action}>
           <View style={styles.circle}><Text style={styles.icon}>💬</Text></View>

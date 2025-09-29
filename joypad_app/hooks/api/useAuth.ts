@@ -1,0 +1,51 @@
+import type { LoginError, LoginInput, LoginSuccess } from "@/types/api/Auth";
+
+type LoginResponse = {
+  ok: boolean;
+  data?: LoginSuccess;
+  error?: LoginError;
+};
+
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export default function useAuth() {
+  const login = async (input: LoginInput): Promise<LoginResponse> => {
+    await delay(800);
+
+    const shouldSimulateNetworkError = input.email === "error@";
+
+    if (shouldSimulateNetworkError) {
+      return {
+        ok: false,
+        error: {
+          errorCode: "NetworkError",
+          message: "Network error. Please try again.",
+        },
+      };
+    }
+
+    const isValidDemo = input.email === "demo@" && input.password === "123123";
+
+    if (!isValidDemo) {
+      return {
+        ok: false,
+        error: {
+          errorCode: "InvalidCredentials",
+          message: "Invalid email or password",
+        },
+      };
+    }
+
+    const success: LoginSuccess = {
+      token: "mock-token-123",
+      user: {
+        id: "1",
+        email: input.email,
+      },
+    };
+
+    return { ok: true, data: success };
+  };
+
+  return { login };
+}

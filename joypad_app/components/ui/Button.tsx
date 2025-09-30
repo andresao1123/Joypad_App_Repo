@@ -1,24 +1,7 @@
 import useColors from "@/hooks/useColors";
+import { ButtonProps } from "@/types/ui/Button";
 import React, { useMemo } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  ViewStyle,
-} from "react-native";
-
-type ButtonSize = "sm" | "md" | "lg";
-
-interface ButtonProps {
-  title: string;
-  onPress: () => void;
-  disabled?: boolean;
-  loading?: boolean;
-  size?: ButtonSize;
-  style?: ViewStyle;
-  accessibilityLabel?: string;
-}
+import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
 
 export default function Button({
   title,
@@ -26,6 +9,7 @@ export default function Button({
   disabled,
   loading,
   size = "md",
+  variant = "solid",
   style,
   accessibilityLabel,
 }: ButtonProps) {
@@ -38,6 +22,8 @@ export default function Button({
   }, [size]);
 
   const isDisabled = disabled || loading;
+  const isOutlined = variant === "outlined";
+  const contentColor = isOutlined ? colors.primary : colors.secondary;
 
   return (
     <Pressable
@@ -48,29 +34,38 @@ export default function Button({
       style={({ pressed, hovered }) => [
         styles.base,
         sizeStyle,
-        {
-          backgroundColor: isDisabled
-            ? colors.tertiary
-            : pressed
-            ? colors.secondary
-            : colors.primary,
-          opacity: hovered ? 0.92 : 1,
-          shadowColor: colors.primary,
-          shadowOffset: {
-            width: 0,
-            height: 4,
-          },
-          shadowOpacity: isDisabled ? 0.1 : 0.3,
-          shadowRadius: 8,
-          elevation: isDisabled ? 2 : 8,
-        },
+        isOutlined
+          ? {
+              backgroundColor: pressed ? colors.tertiary : colors.background,
+              borderColor: isDisabled ? colors.tertiary : colors.primary,
+              opacity: hovered ? 0.92 : 1,
+              elevation: 0,
+              shadowOpacity: 0,
+            }
+          : {
+              backgroundColor: isDisabled
+                ? colors.tertiary
+                : pressed
+                ? colors.secondary
+                : colors.primary,
+              opacity: hovered ? 0.92 : 1,
+              shadowColor: colors.primary,
+              shadowOffset: {
+                width: 0,
+                height: 4,
+              },
+              shadowOpacity: isDisabled ? 0.1 : 0.3,
+              shadowRadius: 8,
+              elevation: isDisabled ? 2 : 8,
+              borderColor: colors.primary,
+            },
         style,
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={colors.secondary} />
+        <ActivityIndicator color={contentColor} />
       ) : (
-        <Text style={[styles.title, { color: colors.secondary }]}>{title}</Text>
+        <Text style={[styles.title, { color: contentColor }]}>{title}</Text>
       )}
     </Pressable>
   );

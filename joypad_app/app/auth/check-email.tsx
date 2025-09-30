@@ -1,6 +1,5 @@
 import Button from "@/components/ui/Button";
 import Divider from "@/components/ui/Divider";
-import LinkText from "@/components/ui/LinkText";
 import useColors from "@/hooks/useColors";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
@@ -18,7 +17,10 @@ const CheckEmailScreen = () => {
   return (
     <KeyboardAwareScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.scrollContent}
+      contentContainerStyle={[
+        styles.scrollContent,
+        { paddingBottom: insets.bottom + 24 },
+      ]}
       keyboardShouldPersistTaps="handled"
       enableOnAndroid
       enableAutomaticScroll
@@ -49,19 +51,29 @@ const CheckEmailScreen = () => {
           exiting={FadeOut.duration(150)}
           style={styles.formCard}
         >
-          <View style={styles.linksRow}>
-            <LinkText onPress={() => router.replace("/auth/login")}>
-              Back to sign in
-            </LinkText>
+          <View style={styles.fillerWrap}>
+            <Text style={[styles.infoText, { color: colors.tertiary }]}>
+              If you did not receive the email, check your spam folder or try
+              again shortly.
+            </Text>
           </View>
 
-          <Button
-            title="Open Mail app"
-            onPress={() => router.replace("/(tabs)")}
-            size="lg"
-            style={styles.submit}
-            accessibilityLabel="Open mail app"
-          />
+          <View style={styles.actions}>
+            <Button
+              title="Open Mail app"
+              onPress={() => router.replace("/(tabs)")}
+              size="lg"
+              accessibilityLabel="Open mail app"
+            />
+
+            <Button
+              title="Back to sign in"
+              onPress={() => router.replace("/auth/login")}
+              size="lg"
+              variant="outlined"
+              accessibilityLabel="Back to sign in"
+            />
+          </View>
         </Animated.View>
       </View>
     </KeyboardAwareScrollView>
@@ -104,9 +116,16 @@ const styles = StyleSheet.create({
   },
   formCard: {
     width: "100%",
+    flex: 1,
     borderRadius: 16,
     padding: 20,
     gap: 4,
+  },
+  fillerWrap: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 12,
   },
   linksRow: {
     flexDirection: "row",
@@ -114,6 +133,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 4,
     marginTop: 10,
+  },
+  actions: {
+    gap: 12,
   },
   muted: {
     fontSize: 14,

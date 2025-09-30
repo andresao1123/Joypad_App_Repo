@@ -5,12 +5,13 @@ import TextField from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { Validators } from "@/constants/Validators";
 import useAuth from "@/hooks/api/useAuth";
+import { authenticatedFetch } from "@/hooks/joypad_api/client/auth";
 import useColors from "@/hooks/useColors";
 import { Ionicons } from "@expo/vector-icons";
 import { useForm } from "@tanstack/react-form";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import React, { useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import {
   Keyboard,
   StyleSheet,
@@ -61,6 +62,13 @@ const LoginScreen = () => {
   const handleForgot = () => {
     show("Password reset is coming soon", "info");
   };
+
+
+    useEffect(() => {
+      authenticatedFetch("/test/protected").then((response) =>{
+        console.log(response)
+      });
+    }, []);
 
   return (
     <KeyboardAwareScrollView

@@ -11,12 +11,6 @@ export default function HomeScreen() {
   const { data, isLoading, error } = useGamesApi();
   const colors = useColors();
 
-  useEffect(() => {
-    authenticatedFetch("/test/protected").then((response) =>{
-      console.log(response)
-    });
-  }, []);
-
   const handleGamePress = (game: Game) => {
     console.log("Game pressed:", game.name);
     // TODO: Navigate to game details screen

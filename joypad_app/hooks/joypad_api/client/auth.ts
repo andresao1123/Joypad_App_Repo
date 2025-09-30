@@ -45,11 +45,13 @@ export async function fetchToken() {
   const clientId = await getClientId();
 
   try {
+    console.log(`${host}/getToken`)
+
     const response = await fetch(`${host}/getToken`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "User-Agent": "JoypadApp/1.0",
+        "user-agent": "JoypadApp/1.0",
       },
       body: JSON.stringify({ clientId }),
     });

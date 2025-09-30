@@ -3,8 +3,9 @@ import Divider from "@/components/ui/Divider";
 import useColors from "@/hooks/useColors";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Linking, StyleSheet, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -13,6 +14,24 @@ const CheckEmailScreen = () => {
   const colors = useColors();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+
+  const handleOpenMailApp = async () => {
+    const subject = encodeURIComponent("Your Joypad verification code");
+    const mailtoUrl = `mailto:?subject=${subject}`;
+
+    try {
+      const canOpen = await Linking.canOpenURL(mailtoUrl);
+
+      if (canOpen) {
+        await Linking.openURL(mailtoUrl);
+        return;
+      }
+
+      await WebBrowser.openBrowserAsync("https://mail.google.com");
+    } catch {
+      await WebBrowser.openBrowserAsync("https://mail.google.com");
+    }
+  };
 
   return (
     <KeyboardAwareScrollView
@@ -61,7 +80,7 @@ const CheckEmailScreen = () => {
           <View style={styles.actions}>
             <Button
               title="Open Mail app"
-              onPress={() => router.replace("/(tabs)")}
+              onPress={handleOpenMailApp}
               size="lg"
               accessibilityLabel="Open mail app"
             />

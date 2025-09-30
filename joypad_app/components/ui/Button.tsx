@@ -18,6 +18,7 @@ export default function Button({
   const sizeStyle = useMemo(() => {
     if (size === "sm") return styles.sizeSm;
     if (size === "lg") return styles.sizeLg;
+
     return styles.sizeMd;
   }, [size]);
 
@@ -36,18 +37,14 @@ export default function Button({
         sizeStyle,
         isOutlined
           ? {
-              backgroundColor: pressed ? colors.tertiary : colors.background,
+              backgroundColor: colors.background,
               borderColor: isDisabled ? colors.tertiary : colors.primary,
               opacity: hovered ? 0.92 : 1,
               elevation: 0,
               shadowOpacity: 0,
             }
           : {
-              backgroundColor: isDisabled
-                ? colors.tertiary
-                : pressed
-                ? colors.secondary
-                : colors.primary,
+              backgroundColor: isDisabled ? colors.tertiary : colors.primary,
               opacity: hovered ? 0.92 : 1,
               shadowColor: colors.primary,
               shadowOffset: {
@@ -57,8 +54,9 @@ export default function Button({
               shadowOpacity: isDisabled ? 0.1 : 0.3,
               shadowRadius: 8,
               elevation: isDisabled ? 2 : 8,
-              borderColor: colors.primary,
+              borderColor: isDisabled ? colors.tertiary : colors.primary,
             },
+        { transform: [{ scale: pressed ? 0.98 : 1 }] },
         style,
       ]}
     >

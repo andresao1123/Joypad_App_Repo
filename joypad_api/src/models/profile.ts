@@ -15,7 +15,10 @@ export interface ProfileAttributes {
 
 type ProfileCreationAttributes = Optional<ProfileAttributes, "id">;
 
-export class Profile extends Model<ProfileAttributes, ProfileCreationAttributes> implements ProfileAttributes {
+export class Profile
+  extends Model<ProfileAttributes, ProfileCreationAttributes>
+  implements ProfileAttributes
+{
   public id!: number;
   public user_id!: string;
   public first_name!: string;
@@ -25,23 +28,33 @@ export class Profile extends Model<ProfileAttributes, ProfileCreationAttributes>
   public profile_photo!: string;
   public created_at!: Date;
   public updated_at!: Date;
+  public user!: User;
 
   static initModel(sequelize: Sequelize): typeof Profile {
-    Profile.init({
-      id: { type: DataTypes.BIGINT.UNSIGNED, autoIncrement: true, primaryKey: true },
-      user_id: { type: DataTypes.STRING(255), allowNull: false },
-      first_name: { type: DataTypes.STRING(255), allowNull: false },
-      last_name: { type: DataTypes.STRING(255), allowNull: false },
-      birthday: { type: DataTypes.DATE, allowNull: false },
-      sex: { type: DataTypes.STRING(255), allowNull: false },
-      profile_photo: { type: DataTypes.TEXT, allowNull: false },
-      created_at: { type: DataTypes.DATE, allowNull: false },
-      updated_at: { type: DataTypes.DATE, allowNull: false },
-    }, {
-      sequelize,
-      tableName: "profile",
-      timestamps: false,
-    });
+    Profile.init(
+      {
+        id: {
+          type: DataTypes.BIGINT.UNSIGNED,
+          autoIncrement: true,
+          primaryKey: true,
+        },
+        user_id: { type: DataTypes.STRING(255), allowNull: false },
+        first_name: { type: DataTypes.STRING(255), allowNull: false },
+        last_name: { type: DataTypes.STRING(255), allowNull: false },
+        birthday: { type: DataTypes.DATE, allowNull: false },
+        sex: { type: DataTypes.STRING(255), allowNull: false },
+        profile_photo: { type: DataTypes.TEXT, allowNull: false },
+        created_at: { type: DataTypes.DATE, allowNull: false },
+        updated_at: { type: DataTypes.DATE, allowNull: false },
+      },
+      {
+        sequelize,
+        tableName: "profile",
+        timestamps: true,
+        createdAt: "created_at",
+        updatedAt: "updated_at",
+      }
+    );
     return Profile;
   }
 

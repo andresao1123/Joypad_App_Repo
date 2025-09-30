@@ -9,14 +9,14 @@ export interface StoresAttributes {
 
 type StoresCreationAttributes = Optional<StoresAttributes, "id">;
 
-export class Stores extends Model<StoresAttributes, StoresCreationAttributes> implements StoresAttributes {
+export class Store extends Model<StoresAttributes, StoresCreationAttributes> implements StoresAttributes {
   public id!: number;
   public name!: string;
   public domain!: string;
   public logo_url!: string;
 
-  static initModel(sequelize: Sequelize): typeof Stores {
-    Stores.init({
+  static initModel(sequelize: Sequelize): typeof Store {
+    Store.init({
       id: { type: DataTypes.BIGINT.UNSIGNED, autoIncrement: true, primaryKey: true },
       name: { type: DataTypes.STRING(255), allowNull: false },
       domain: { type: DataTypes.TEXT, allowNull: false },
@@ -26,6 +26,6 @@ export class Stores extends Model<StoresAttributes, StoresCreationAttributes> im
       tableName: "stores",
       timestamps: false,
     });
-    return Stores;
+    return Store;
   }
 }

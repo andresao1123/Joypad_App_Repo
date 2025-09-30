@@ -2,15 +2,17 @@ import { Sequelize } from "sequelize";
 import { User } from "./models/user";
 import { Profile } from "./models/profile";
 import { Settings } from "./models/settings";
-import { Stores } from "./models/stores";
+import { Store } from "./models/store";
 import { StoreSettings } from "./models/store_settings";
 import { GameRating } from "./models/game_rating";
-import { Categories } from "./models/categories";
+import { Category } from "./models/category";
 import { Thread } from "./models/thread";
-import { Answers } from "./models/answers";
+import { Answer } from "./models/answer";
 import { Wishlist } from "./models/wishlist";
 import process from "node:process";
 import dotenv from "dotenv";
+import { WishlistGame } from "./models/wishlist_game";
+import mysql2 from "mysql2";
 
 dotenv.config();
 
@@ -33,6 +35,7 @@ export const sequelize = new Sequelize({
   host: JOYPAD_DB_HOST,
   port: Number(JOYPAD_DB_PORT),
   dialect: "mysql",
+  dialectModule: mysql2,
   logging: false,
   dialectOptions: {
     ssl: {
@@ -47,22 +50,25 @@ const models = {
   User: User.initModel(sequelize),
   Profile: Profile.initModel(sequelize),
   Settings: Settings.initModel(sequelize),
-  Stores: Stores.initModel(sequelize),
+  Stores: Store.initModel(sequelize),
   StoreSettings: StoreSettings.initModel(sequelize),
   GameRating: GameRating.initModel(sequelize),
-  Categories: Categories.initModel(sequelize),
+  Categories: Category.initModel(sequelize),
   Thread: Thread.initModel(sequelize),
-  Answers: Answers.initModel(sequelize),
+  Answers: Answer.initModel(sequelize),
   Wishlist: Wishlist.initModel(sequelize),
+  WishlistGame: WishlistGame.initModel(sequelize)
 };
 
 // setup associations
+User.associate();
 Profile.associate();
 Settings.associate();
 StoreSettings.associate();
 GameRating.associate();
 Thread.associate();
-Answers.associate();
-Wishlist.associate();
+Answer.associate();
+Wishlist.associate(models);
+WishlistGame.associate(models);
 
 export default models;

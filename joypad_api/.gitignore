@@ -13,4 +13,5 @@ node_modules/
 
 #keys
 /keys/private.pem
-
+/keys/capstone-project-firebase-key.json
+.vercel

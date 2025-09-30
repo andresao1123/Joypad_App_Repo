@@ -1,4 +1,4 @@
-import express, { Request, Response } from "express";
+import express, { Request, Response, Router } from "express";
 import dotenv from "dotenv";
 import {generateToken, validateTokenRequest } from "./middleware/authMiddleware";
 import testRoutes from "./routes/test_routes"
@@ -7,6 +7,11 @@ dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+function mountRoutes(router: Router, routes: { path: string; handler: Router }[], basePath = "/api") {
+  routes.forEach(r => router.use(r.path, r.handler));
+  app.use(basePath, router);
+}
 
 app.use(express.json());
 
@@ -28,16 +33,19 @@ app.post("/api/getToken", validateTokenRequest, (req, res) => {
   }
 });
 
-const apiRouter = express.Router();
+const routes = [
+  { path: "/test", handler: testRoutes },
+  // agrega más rutas aquí
+];
 
-apiRouter.use("/test", testRoutes);
-
-app.use("/api", apiRouter);
+const apiRouter = Router();
+mountRoutes(apiRouter, routes, "/api");
 
 
 app.get("/", (req: Request, res: Response) => {
   res.send("Hello from Joypad API!");
 });
+
 
 app.listen(PORT, async () => {
   console.log(`Joypad API is running on http://localhost:${PORT}`);

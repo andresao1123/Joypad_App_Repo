@@ -8,21 +8,22 @@ export interface CategoriesAttributes {
 
 type CategoriesCreationAttributes = Optional<CategoriesAttributes, "id">;
 
-export class Categories extends Model<CategoriesAttributes, CategoriesCreationAttributes> implements CategoriesAttributes {
+export class Category extends Model<CategoriesAttributes, CategoriesCreationAttributes> implements CategoriesAttributes {
   public id!: number;
   public name!: string;
   public created_at!: number;
 
-  static initModel(sequelize: Sequelize): typeof Categories {
-    Categories.init({
+  static initModel(sequelize: Sequelize): typeof Category {
+    Category.init({
       id: { type: DataTypes.BIGINT.UNSIGNED, autoIncrement: true, primaryKey: true },
       name: { type: DataTypes.STRING(100), allowNull: false },
       created_at: { type: DataTypes.BIGINT, allowNull: false },
     }, {
       sequelize,
       tableName: "categories",
-      timestamps: false,
+      timestamps: true,
+      createdAt:"created_at"
     });
-    return Categories;
+    return Category;
   }
 }

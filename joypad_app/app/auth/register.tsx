@@ -53,7 +53,7 @@ const RegisterScreen = () => {
       }
 
       Keyboard.dismiss();
-      router.replace("/(tabs)");
+      router.replace("/auth/check-email");
     },
   });
 

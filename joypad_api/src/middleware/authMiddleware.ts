@@ -1,7 +1,6 @@
 import fs from "fs";
 import path from "path";
 import jwt from "jsonwebtoken";
-import crypto from "crypto";
 import { Request, Response, NextFunction } from "express";
 import hashBlacklist from "./hashes_blacklist";
 

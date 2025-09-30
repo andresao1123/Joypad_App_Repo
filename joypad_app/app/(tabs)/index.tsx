@@ -12,7 +12,7 @@ export default function HomeScreen() {
   const colors = useColors();
 
   useEffect(() => {
-    authenticatedFetch("/protected").then((response) =>{
+    authenticatedFetch("/test/protected").then((response) =>{
       console.log(response)
     });
   }, []);

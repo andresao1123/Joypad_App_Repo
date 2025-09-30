@@ -170,7 +170,7 @@ const LoginScreen = () => {
             <Text style={[styles.muted, { color: colors.tertiary }]}>
               No account?
             </Text>
-            <LinkText onPress={() => router.push("/auth/register")}>
+            <LinkText onPress={() => router.replace("/auth/register")}>
               Register
             </LinkText>
           </View>

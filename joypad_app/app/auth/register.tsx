@@ -192,7 +192,7 @@ const RegisterScreen = () => {
             <Text style={[styles.muted, { color: colors.tertiary }]}>
               Already have an account?
             </Text>
-            <LinkText onPress={() => router.push("/auth/login")}>
+            <LinkText onPress={() => router.replace("/auth/login")}>
               Sign in
             </LinkText>
           </View>

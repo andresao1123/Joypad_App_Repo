@@ -1,6 +1,6 @@
 // types/thread.ts
 import { Category } from "./category";
-import { User } from "./User";
+import { User } from "./user";
 
 export interface Thread {
   id: number;

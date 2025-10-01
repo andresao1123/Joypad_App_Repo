@@ -44,7 +44,7 @@ const LoginScreen = () => {
         });
 
         Keyboard.dismiss();
-        router.replace("/(tabs)");
+        router.replace("/auth/otp");
       } catch (error: any) {
         show(
           error?.message ?? "Invalid credentials. Please try again.",

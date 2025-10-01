@@ -1,101 +1,65 @@
 import type {
-  LoginError,
   LoginInput,
   LoginSuccess,
-  RegisterError,
   RegisterInput,
   RegisterSuccess,
 } from "@/types/api/Auth";
+import axios from "axios";
 
-type LoginResponse = {
-  ok: boolean;
-  data?: LoginSuccess;
-  error?: LoginError;
-};
-
-type RegisterResponse = {
-  ok: boolean;
-  data?: RegisterSuccess;
-  error?: RegisterError;
-};
-
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const host = process.env.EXPO_PUBLIC_JOYPAD_API_HOST!;
 
 export default function useAuth() {
-  const login = async (input: LoginInput): Promise<LoginResponse> => {
-    await delay(800);
-
-    const shouldSimulateNetworkError = input.email === "error@";
-
-    if (shouldSimulateNetworkError) {
+  const login = async (input: LoginInput): Promise<LoginSuccess> => {
+    // Demo Login, remove this later
+    if (input.email === "demo@" && input.password === "123123") {
       return {
-        ok: false,
-        error: {
-          errorCode: "NetworkError",
-          message: "Network error. Please try again.",
+        token: "mock-token-123",
+        user: {
+          id: "1",
+          email: input.email,
         },
       };
     }
 
-    const isValidDemo = input.email === "demo@" && input.password === "123123";
+    try {
+      const response = await axios.post<LoginSuccess>(
+        host + "/auth/login",
+        input
+      );
 
-    if (!isValidDemo) {
-      return {
-        ok: false,
-        error: {
-          errorCode: "InvalidCredentials",
-          message: "Invalid email or password",
-        },
-      };
+      return response.data;
+    } catch (error: any) {
+      throw new Error(
+        error?.response?.data?.message || "Unable to sign in. Please try again."
+      );
     }
-
-    const success: LoginSuccess = {
-      token: "mock-token-123",
-      user: {
-        id: "1",
-        email: input.email,
-      },
-    };
-
-    return { ok: true, data: success };
   };
 
-  const register = async (input: RegisterInput): Promise<RegisterResponse> => {
-    await delay(900);
-
-    const shouldSimulateNetworkError = input.email === "error@";
-
-    if (shouldSimulateNetworkError) {
+  const register = async (input: RegisterInput): Promise<RegisterSuccess> => {
+    // Demo Register, remove this later
+    if (input.email === "taken@") {
       return {
-        ok: false,
-        error: {
-          errorCode: "NetworkError",
-          message: "Network error. Please try again.",
+        token: "mock-token-registered-456",
+        user: {
+          id: "2",
+          email: input.email,
         },
       };
     }
 
-    const isEmailTaken = input.email === "taken@";
+    try {
+      const response = await axios.post<RegisterSuccess>(
+        host + "/auth/register",
+        input
+      );
 
-    if (isEmailTaken) {
-      return {
-        ok: false,
-        error: {
-          errorCode: "EmailTaken",
-          message: "Email already in use",
-        },
-      };
+      return response.data;
+    } catch (error: any) {
+      throw new Error(
+        error?.response?.data?.message ||
+          "Unable to register. Please try again."
+      );
     }
-
-    const success: RegisterSuccess = {
-      token: "mock-token-registered-456",
-      user: {
-        id: "2",
-        email: input.email,
-      },
-    };
-
-    return { ok: true, data: success };
   };
 
   return { login, register };

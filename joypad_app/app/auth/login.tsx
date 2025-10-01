@@ -37,22 +37,20 @@ const LoginScreen = () => {
       password: "",
     },
     onSubmit: async ({ value }) => {
-      const response = await login({
-        email: value.email,
-        password: value.password,
-      });
+      try {
+        await login({
+          email: value.email,
+          password: value.password,
+        });
 
-      if (!response.ok) {
+        Keyboard.dismiss();
+        router.replace("/(tabs)");
+      } catch (error: any) {
         show(
-          response.error?.message ?? "Invalid credentials. Please try again.",
+          error?.message ?? "Invalid credentials. Please try again.",
           "error"
         );
-
-        return;
       }
-
-      Keyboard.dismiss();
-      router.replace("/(tabs)");
     },
   });
 
@@ -63,12 +61,11 @@ const LoginScreen = () => {
     show("Password reset is coming soon", "info");
   };
 
-
-    useEffect(() => {
-      authenticatedFetch("/test/protected").then((response) =>{
-        console.log(response)
-      });
-    }, []);
+  useEffect(() => {
+    authenticatedFetch("/test/protected").then((response) => {
+      console.log(response);
+    });
+  }, []);
 
   return (
     <KeyboardAwareScrollView

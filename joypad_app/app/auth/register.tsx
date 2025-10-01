@@ -37,23 +37,21 @@ const RegisterScreen = () => {
       password: "",
     },
     onSubmit: async ({ value }) => {
-      const response = await register({
-        displayedName: value.displayedName,
-        email: value.email,
-        password: value.password,
-      });
+      try {
+        await register({
+          displayedName: value.displayedName,
+          email: value.email,
+          password: value.password,
+        });
 
-      if (!response.ok) {
+        Keyboard.dismiss();
+        router.replace("/auth/check-email");
+      } catch (error: any) {
         show(
-          response.error?.message ?? "Unable to register. Please try again.",
+          error?.message ?? "Unable to register. Please try again.",
           "error"
         );
-
-        return;
       }
-
-      Keyboard.dismiss();
-      router.replace("/auth/check-email");
     },
   });
 

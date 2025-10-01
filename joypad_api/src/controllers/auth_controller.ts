@@ -117,4 +117,5 @@ export const verifyEmail = async (req: Request, res: Response) => {
   }
 };
 
+
 export const login = async (req: Request, res: Response) => {};

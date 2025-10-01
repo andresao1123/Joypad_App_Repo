@@ -20,11 +20,20 @@ export type LoginError = {
   message: string;
 };
 
-export type RegisterInput = {
+export type RegistrationAccountInput = {
   displayedName: string;
   email: string;
   password: string;
 };
+
+export type RegistrationPersonalInfoInput = {
+  birthdate: string;
+  phone: string;
+  profilePhotoUri?: string;
+};
+
+export type RegisterInput = RegistrationAccountInput &
+  Partial<RegistrationPersonalInfoInput>;
 
 export type RegisterSuccess = LoginSuccess;
 

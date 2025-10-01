@@ -9,7 +9,11 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "This app needs access to your photo library to let you choose a profile picture.",
+        "NSCameraUsageDescription": "This app needs camera access to let you take a profile picture."
+      }
     },
     "android": {
       "adaptiveIcon": {

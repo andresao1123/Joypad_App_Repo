@@ -4,8 +4,8 @@ import LinkText from "@/components/ui/LinkText";
 import TextField from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { Validators } from "@/constants/Validators";
-import useAuth from "@/hooks/api/useAuth";
 import useColors from "@/hooks/useColors";
+import useRegistration from "@/hooks/useRegistration";
 import { Ionicons } from "@expo/vector-icons";
 import { useForm } from "@tanstack/react-form";
 import { Image } from "expo-image";
@@ -28,7 +28,7 @@ const RegisterScreen = () => {
   const router = useRouter();
   const { show } = useToast();
   const insets = useSafeAreaInsets();
-  const { register } = useAuth();
+  const { setAccountInfo } = useRegistration();
 
   const form = useForm({
     defaultValues: {
@@ -38,17 +38,17 @@ const RegisterScreen = () => {
     },
     onSubmit: async ({ value }) => {
       try {
-        await register({
+        setAccountInfo({
           displayedName: value.displayedName,
           email: value.email,
           password: value.password,
         });
 
         Keyboard.dismiss();
-        router.replace("/auth/check-email");
+        router.replace("/auth/personal-info");
       } catch (error: any) {
         show(
-          error?.message ?? "Unable to register. Please try again.",
+          error?.message ?? "Unable to continue. Please try again.",
           "error"
         );
       }

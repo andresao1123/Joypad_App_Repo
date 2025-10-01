@@ -39,7 +39,7 @@ const PersonalInfoScreen = () => {
 
   const [isDatePickerVisible, setDatePickerVisible] = useState(false);
   const [imagePicking, setImagePicking] = useState(false);
-  const [countryCode, setCountryCode] = useState<CountryCode>("US");
+  const [countryCode, setCountryCode] = useState<CountryCode>("CA");
   const [callingCode, setCallingCode] = useState("1");
   const [showCountryPicker, setShowCountryPicker] = useState(false);
 

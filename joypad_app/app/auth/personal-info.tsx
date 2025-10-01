@@ -79,8 +79,15 @@ const PersonalInfoScreen = () => {
 
   const formattedDate = useMemo(() => {
     const raw = form.state.values.birthdate;
+
     if (!raw) return "";
-    return raw;
+
+    const [year, month, day] = raw.split("-").map(Number);
+    const date = new Date(year, month - 1, day);
+
+    const monthName = date.toLocaleDateString("en-US", { month: "long" });
+
+    return `${monthName} ${day}, ${year}`;
   }, [form.state.values.birthdate]);
 
   const onSelectCountry = (country: Country) => {
@@ -88,22 +95,25 @@ const PersonalInfoScreen = () => {
     setCallingCode(country.callingCode[0]);
   };
 
-  const formatPhoneNumber = (text: string) => {
-    const cleaned = text.replace(/\D/g, "");
+  const formatPhoneNumber = (phoneNumberInput: string) => {
+    const digitsOnly = phoneNumberInput.replace(/\D/g, "");
 
-    if (!cleaned) return "";
-
-    if (callingCode === "1") {
-      if (cleaned.length <= 3) return cleaned;
-      if (cleaned.length <= 6)
-        return `(${cleaned.slice(0, 3)}) ${cleaned.slice(3)}`;
-      return `(${cleaned.slice(0, 3)}) ${cleaned.slice(3, 6)}-${cleaned.slice(
-        6,
-        10
-      )}`;
+    if (digitsOnly.length === 0) {
+      return "";
     }
 
-    return cleaned;
+    if (callingCode !== "1" || digitsOnly.length <= 3) {
+      return digitsOnly;
+    }
+
+    if (digitsOnly.length <= 6) {
+      return `(${digitsOnly.slice(0, 3)}) ${digitsOnly.slice(3)}`;
+    }
+
+    return `(${digitsOnly.slice(0, 3)}) ${digitsOnly.slice(
+      3,
+      6
+    )}-${digitsOnly.slice(6, 10)}`;
   };
 
   const openImagePicker = async () => {
@@ -111,6 +121,7 @@ const PersonalInfoScreen = () => {
       setImagePicking(true);
       const mediaPermission =
         await ImagePicker.requestMediaLibraryPermissionsAsync();
+
       if (!mediaPermission.granted) {
         show("Permission required to select a photo.", "error");
         return;
@@ -230,6 +241,25 @@ const PersonalInfoScreen = () => {
                       visible={showCountryPicker}
                       onClose={() => setShowCountryPicker(false)}
                       containerButtonStyle={styles.countryPickerButton}
+                      theme={{
+                        backgroundColor: colors.background,
+                        onBackgroundTextColor: colors.text,
+                        fontSize: 16,
+                        filterPlaceholderTextColor: colors.tertiary,
+                        activeOpacity: 0.7,
+                        itemHeight: 56,
+                      }}
+                      modalProps={{
+                        animationType: "slide",
+                      }}
+                      renderFlagButton={() => (
+                        <CountryPicker
+                          countryCode={countryCode}
+                          withEmoji
+                          withFlag
+                          containerButtonStyle={styles.countryPickerButton}
+                        />
+                      )}
                     />
                     <Text style={[styles.callingCode, { color: colors.text }]}>
                       +{callingCode}
@@ -334,6 +364,31 @@ const PersonalInfoScreen = () => {
           setDatePickerVisible(false);
         }}
         onCancel={() => setDatePickerVisible(false)}
+        isDarkModeEnabled={true}
+        textColor={colors.text}
+        accentColor={colors.primary}
+        buttonTextColorIOS={colors.primary}
+        pickerContainerStyleIOS={styles.datePickerContainer}
+        pickerComponentStyleIOS={styles.datePickerComponent}
+        pickerStyleIOS={styles.datePicker}
+        customCancelButtonIOS={({ onPress }) => (
+          <TouchableOpacity onPress={onPress} style={styles.datePickerButton}>
+            <Text
+              style={[styles.datePickerButtonText, { color: colors.tertiary }]}
+            >
+              Cancel
+            </Text>
+          </TouchableOpacity>
+        )}
+        customConfirmButtonIOS={({ onPress }) => (
+          <TouchableOpacity onPress={onPress} style={styles.datePickerButton}>
+            <Text
+              style={[styles.datePickerButtonText, { color: colors.primary }]}
+            >
+              Confirm
+            </Text>
+          </TouchableOpacity>
+        )}
       />
     </KeyboardAwareScrollView>
   );
@@ -463,5 +518,26 @@ const styles = StyleSheet.create({
   selectedImage: {
     width: "100%",
     height: "100%",
+  },
+  datePickerButton: {
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  datePickerButtonText: {
+    fontSize: 18,
+    fontWeight: "600",
+  },
+  datePickerContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  datePickerComponent: {
+    alignSelf: "center",
+    width: "100%",
+  },
+  datePicker: {
+    alignSelf: "center",
   },
 });

@@ -13,33 +13,46 @@ export interface GameRatingAttributes {
 
 type GameRatingCreationAttributes = Optional<GameRatingAttributes, "id">;
 
-export class GameRating extends Model<GameRatingAttributes, GameRatingCreationAttributes> implements GameRatingAttributes {
-  public id!: number;
-  public user_id!: string;
-  public game_id!: string;
-  public star_rate!: number;
-  public comment!: string;
-  public created_at!: Date;
-  public updated_at!: Date;
+export class GameRating
+  extends Model<GameRatingAttributes, GameRatingCreationAttributes>
+  implements GameRatingAttributes
+{
+  declare id: number;
+  declare user_id: string;
+  declare game_id: string;
+  declare star_rate: number;
+  declare comment: string;
+  declare created_at: Date;
+  declare updated_at: Date;
+  declare user: User;
 
   static initModel(sequelize: Sequelize): typeof GameRating {
-    GameRating.init({
-      id: { type: DataTypes.BIGINT.UNSIGNED, autoIncrement: true, primaryKey: true },
-      user_id: { type: DataTypes.STRING(255), allowNull: false },
-      game_id: { type: DataTypes.TEXT, allowNull: false },
-      star_rate: { type: DataTypes.INTEGER, allowNull: false },
-      comment: { type: DataTypes.TEXT, allowNull: false },
-      created_at: { type: DataTypes.DATE, allowNull: false },
-      updated_at: { type: DataTypes.DATE, allowNull: false },
-    }, {
-      sequelize,
-      tableName: "game_rating",
-      timestamps: false,
-    });
+    GameRating.init(
+      {
+        id: {
+          type: DataTypes.BIGINT.UNSIGNED,
+          autoIncrement: true,
+          primaryKey: true,
+        },
+        user_id: { type: DataTypes.STRING(255), allowNull: false },
+        game_id: { type: DataTypes.TEXT, allowNull: false },
+        star_rate: { type: DataTypes.INTEGER, allowNull: false },
+        comment: { type: DataTypes.TEXT, allowNull: false },
+        created_at: { type: DataTypes.DATE, allowNull: false },
+        updated_at: { type: DataTypes.DATE, allowNull: false },
+      },
+      {
+        sequelize,
+        tableName: "game_rating",
+        timestamps: true,
+        createdAt: "created_at",
+        updatedAt: "updated_at",
+      }
+    );
     return GameRating;
   }
 
   static associate() {
-    GameRating.belongsTo(User, { foreignKey: "user_id" });
+    GameRating.belongsTo(User, { foreignKey: "user_id", as: "user" });
   }
 }

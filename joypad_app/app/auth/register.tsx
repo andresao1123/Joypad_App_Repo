@@ -11,6 +11,7 @@ import { useForm } from "@tanstack/react-form";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import React, { useRef } from "react";
+import * as SecureStore from "expo-secure-store";
 import {
   Keyboard,
   StyleSheet,
@@ -22,6 +23,9 @@ import {
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { User } from "@/models/user";
+import { Profile } from "@/models/profile";
+import { authenticatedFetch } from "@/hooks/joypad_api/client/auth";
 
 const RegisterScreen = () => {
   const colors = useColors();
@@ -37,20 +41,30 @@ const RegisterScreen = () => {
       password: "",
     },
     onSubmit: async ({ value }) => {
-      const response = await register({
-        displayedName: value.displayedName,
+      let user = {
         email: value.email,
-        password: value.password,
+        profile: {
+          username: value.displayedName,
+        } as Profile,
+      } as User;
+
+      const newUser = await authenticatedFetch("/auth/register", {
+        method: "POST",
+        body: { user, password: value.password }, 
       });
 
-      if (!response.ok) {
+
+
+      if (!newUser.success) {
         show(
-          response.error?.message ?? "Unable to register. Please try again.",
+          newUser.error?.message ?? "Unable to register. Please try again.",
           "error"
         );
 
         return;
       }
+
+      SecureStore.setItemAsync("userLogged", JSON.stringify(newUser.user));
 
       Keyboard.dismiss();
       router.replace("/auth/check-email");

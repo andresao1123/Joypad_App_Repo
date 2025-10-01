@@ -1,3 +1,4 @@
+import { User } from "./user";
 
 export interface GameRating {
   id: number;
@@ -7,4 +8,5 @@ export interface GameRating {
   comment: string;
   created_at: Date; 
   updated_at: Date;
+  user: User;
 }

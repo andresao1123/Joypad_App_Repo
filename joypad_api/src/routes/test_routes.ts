@@ -2,9 +2,7 @@ import { Router } from "express";
 import { connectionTest, tokenTest } from "../controllers/test_controller";
 import { authenticateToken } from "../middleware/authMiddleware";
 
-const router = Router()
+export const testRoutes = Router();
 
-router.get("/connTest",connectionTest);
-router.get("/protected",authenticateToken,tokenTest)
-
-export default router;
+testRoutes.get("/connTest",connectionTest);
+testRoutes.get("/protected",authenticateToken,tokenTest)

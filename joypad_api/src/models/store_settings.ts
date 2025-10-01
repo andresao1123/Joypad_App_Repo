@@ -15,11 +15,12 @@ export class StoreSettings
   extends Model<StoreSettingsAttributes, StoreSettingsCreationAttributes>
   implements StoreSettingsAttributes
 {
-  public id!: number;
-  public store_id!: number;
-  public settings_id!: number;
-  public created_at!: Date;
-  public store!: Store;
+  declare id: number;
+  declare store_id: number;
+  declare settings_id: number;
+  declare created_at: Date;
+  declare store: Store;
+  declare settings: Settings;
 
   static initModel(sequelize: Sequelize): typeof StoreSettings {
     StoreSettings.init(
@@ -44,7 +45,7 @@ export class StoreSettings
   }
 
   static associate() {
-    StoreSettings.belongsTo(Store, { foreignKey: "store_id" });
-    StoreSettings.belongsTo(Settings, { foreignKey: "settings_id" });
+    StoreSettings.belongsTo(Store, { foreignKey: "store_id", as: "store" });
+    StoreSettings.belongsTo(Settings, { foreignKey: "settings_id", as: "settings" });
   }
 }

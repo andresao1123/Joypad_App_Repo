@@ -10,10 +10,10 @@ export interface StoresAttributes {
 type StoresCreationAttributes = Optional<StoresAttributes, "id">;
 
 export class Store extends Model<StoresAttributes, StoresCreationAttributes> implements StoresAttributes {
-  public id!: number;
-  public name!: string;
-  public domain!: string;
-  public logo_url!: string;
+  declare id: number;
+  declare name: string;
+  declare domain: string;
+  declare logo_url: string;
 
   static initModel(sequelize: Sequelize): typeof Store {
     Store.init({

@@ -17,15 +17,14 @@ export class WishlistGame
   extends Model<WishlistGameAttributes, WishlistGameCreationAttributes>
   implements WishlistGameAttributes
 {
-  public id!: number;
-  public wishlist_id!: number;
-  public game_id!: string;
-  public game_name!: string;
-  public game_logo_url!: string;
-  public stores_id!: string;
-  public created_at!: Date;
-  public wishlist!: Wishlist;
-  
+  declare id: number;
+  declare wishlist_id: number;
+  declare game_id: string;
+  declare game_name: string;
+  declare game_logo_url: string;
+  declare stores_id: string;
+  declare created_at: Date;
+  declare wishlist: Wishlist;
 
   static initModel(sequelize: Sequelize): typeof WishlistGame {
     WishlistGame.init(
@@ -54,6 +53,6 @@ export class WishlistGame
   }
 
   static associate(models: { Wishlist: typeof Wishlist }) {
-  WishlistGame.belongsTo(models.Wishlist, { foreignKey: "wishlist_id" });
-}
+    WishlistGame.belongsTo(models.Wishlist, { foreignKey: "wishlist_id" });
+  }
 }

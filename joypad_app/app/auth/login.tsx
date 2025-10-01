@@ -63,13 +63,6 @@ const LoginScreen = () => {
     show("Password reset is coming soon", "info");
   };
 
-
-    useEffect(() => {
-      authenticatedFetch("/test/protected").then((response) =>{
-        console.log(response)
-      });
-    }, []);
-
   return (
     <KeyboardAwareScrollView
       style={[styles.container, { backgroundColor: colors.background }]}

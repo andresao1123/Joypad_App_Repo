@@ -1,7 +1,10 @@
 import express, { Request, Response, Router } from "express";
 import dotenv from "dotenv";
 import {generateToken, validateTokenRequest } from "./middleware/authMiddleware";
-import testRoutes from "./routes/test_routes"
+import {testRoutes} from "./routes/test_routes"
+import {gamesRoutes} from "./routes/games_routes"
+import { authRoutes } from "./routes/auth_routes";
+import { corsMiddleware } from "./middleware/corsMiddleware";
 
 dotenv.config();
 
@@ -13,6 +16,7 @@ function mountRoutes(router: Router, routes: { path: string; handler: Router }[]
   app.use(basePath, router);
 }
 
+app.use(corsMiddleware);
 app.use(express.json());
 
 app.post("/api/getToken", validateTokenRequest, (req, res) => {
@@ -35,7 +39,8 @@ app.post("/api/getToken", validateTokenRequest, (req, res) => {
 
 const routes = [
   { path: "/test", handler: testRoutes },
-  // agrega más rutas aquí
+  { path: "/games", handler: gamesRoutes },
+  { path: "/auth", handler: authRoutes },
 ];
 
 const apiRouter = Router();

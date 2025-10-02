@@ -15,11 +15,13 @@ export class Wishlist
   extends Model<WishlistAttributes, WishlistCreationAttributes>
   implements WishlistAttributes
 {
-  public id!: number;
-  public user_id!: string;
-  public created_at!: Date;
-  public updated_at!: Date;
-  public games!: WishlistGame[];
+  declare id: number;
+  declare user_id: string;
+  declare created_at: Date;
+  declare updated_at: Date;
+
+  declare games: WishlistGame[];
+  declare user: User;
 
   static initModel(sequelize: Sequelize): typeof Wishlist {
     Wishlist.init(
@@ -50,8 +52,11 @@ export class Wishlist
   }) {
     Wishlist.hasMany(models.WishlistGame, {
       foreignKey: "wishlist_id",
-      as: "wishlist_game",
+      as: "games",
     });
-    Wishlist.belongsTo(models.User, { foreignKey: "user_id" });
+    Wishlist.belongsTo(models.User, {
+      foreignKey: "user_id",
+      as: "user",
+    });
   }
 }

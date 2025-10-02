@@ -1,3 +1,5 @@
+import { User } from "./user";
+
 export interface Settings {
   id: number;
   user_id: string;
@@ -7,4 +9,5 @@ export interface Settings {
   custom_store_notification: boolean;
   created_at: Date;
   updated_at: Date;
+  user: User;
 }

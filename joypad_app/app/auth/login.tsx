@@ -4,14 +4,13 @@ import LinkText from "@/components/ui/LinkText";
 import TextField from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { Validators } from "@/constants/Validators";
-import useAuth from "@/hooks/api/useAuth";
-import { authenticatedFetch } from "@/hooks/joypad_api/client/auth";
+import { UserContext } from "@/contexts/userContext";
 import useColors from "@/hooks/useColors";
 import { Ionicons } from "@expo/vector-icons";
 import { useForm } from "@tanstack/react-form";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import React, { useEffect, useRef } from "react";
+import React, { useContext, useRef } from "react";
 import {
   Keyboard,
   StyleSheet,
@@ -29,7 +28,8 @@ const LoginScreen = () => {
   const router = useRouter();
   const { show } = useToast();
   const insets = useSafeAreaInsets();
-  const { login } = useAuth();
+
+  const { logIn } = useContext(UserContext);
 
   const form = useForm({
     defaultValues: {
@@ -37,19 +37,23 @@ const LoginScreen = () => {
       password: "",
     },
     onSubmit: async ({ value }) => {
-      try {
-        await login({
-          email: value.email,
-          password: value.password,
-        });
+      const response = (await logIn(value.email, value.password)) as any;
 
-        Keyboard.dismiss();
-        router.replace("/auth/otp");
-      } catch (error: any) {
+      if (!response.success) {
         show(
           error?.message ?? "Invalid credentials. Please try again.",
           "error"
         );
+      }
+
+      Keyboard.dismiss();
+
+      if (response.user?.verified) {
+        router.replace("/(tabs)");
+      }
+
+      if (response.user && !response.user?.verified) {
+        router.replace("/auth/check-email");
       }
     },
   });
@@ -60,12 +64,6 @@ const LoginScreen = () => {
   const handleForgot = () => {
     show("Password reset is coming soon", "info");
   };
-
-  useEffect(() => {
-    authenticatedFetch("/test/protected").then((response) => {
-      console.log(response);
-    });
-  }, []);
 
   return (
     <KeyboardAwareScrollView
@@ -209,7 +207,6 @@ const styles = StyleSheet.create({
   },
   centerWrap: {
     flex: 1,
-    // marginTop: 100,
     maxWidth: 560,
     width: "100%",
     alignSelf: "center",

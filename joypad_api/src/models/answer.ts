@@ -6,7 +6,7 @@ export interface AnswersAttributes {
   id: number;
   answer_id: number | null;
   thread_id: number | null;
-  creator: string;
+  creator_id: string;
   comment: string;
   up_votes: number;
   down_votes: number;
@@ -20,18 +20,18 @@ export class Answer
   extends Model<AnswersAttributes, AnswersCreationAttributes>
   implements AnswersAttributes
 {
-  public id!: number;
-  public answer_id!: number | null;
-  public thread_id!: number | null;
-  public creator!: string;
-  public comment!: string;
-  public up_votes!: number;
-  public down_votes!: number;
-  public created_at!: Date;
-  public updated_at!: Date;
-  public thread?: Thread;
-  public answer?: Answer;
-  public user!: User;
+  declare id: number;
+  declare answer_id: number | null;
+  declare thread_id: number | null;
+  declare creator_id: string;
+  declare comment: string;
+  declare up_votes: number;
+  declare down_votes: number;
+  declare created_at: Date;
+  declare updated_at: Date;
+  declare thread?: Thread;
+  declare answer?: Answer;
+  declare creator: User;
 
   static initModel(sequelize: Sequelize): typeof Answer {
     Answer.init(
@@ -43,7 +43,7 @@ export class Answer
         },
         answer_id: { type: DataTypes.BIGINT.UNSIGNED, allowNull: true },
         thread_id: { type: DataTypes.BIGINT.UNSIGNED, allowNull: true },
-        creator: { type: DataTypes.STRING(255), allowNull: false },
+        creator_id: { type: DataTypes.STRING(255), allowNull: false },
         comment: { type: DataTypes.TEXT, allowNull: false },
         up_votes: { type: DataTypes.BIGINT, allowNull: false },
         down_votes: { type: DataTypes.BIGINT, allowNull: false },
@@ -62,8 +62,8 @@ export class Answer
   }
 
   static associate() {
-    Answer.belongsTo(User, { foreignKey: "creator" });
-    Answer.belongsTo(Thread, { foreignKey: "thread_id" });
-    Answer.belongsTo(Answer, { foreignKey: "answer_id", as: "parent" });
+    Answer.belongsTo(User, { foreignKey: "creator_id", as: "creator" });
+    Answer.belongsTo(Thread, { foreignKey: "thread_id", as: "thread" });
+    Answer.belongsTo(Answer, { foreignKey: "answer_id", as: "answer" });
   }
 }

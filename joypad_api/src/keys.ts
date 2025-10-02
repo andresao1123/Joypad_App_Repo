@@ -13,8 +13,8 @@ export function loadPrivateKey(): Buffer {
     } catch {}
   }
 
-  if (process.env.PRIVATE_KEY_BASE64) {
-    return Buffer.from(process.env.PRIVATE_KEY_BASE64, "base64");
+  if (process.env.JOYPAD_PRIVATE_KEY) {
+    return Buffer.from(process.env.JOYPAD_PRIVATE_KEY.replace(/\\n/g, "\n"), "base64");
   }
 
   throw new Error("Private key not found");

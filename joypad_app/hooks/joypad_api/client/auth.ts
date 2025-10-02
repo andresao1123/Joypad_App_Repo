@@ -2,7 +2,10 @@ import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
-const host = process.env.EXPO_PUBLIC_JOYPAD_API_HOST!;
+const host =
+  process.env.EXPO_PUBLIC_MODE == "prod"
+    ? process.env.EXPO_PUBLIC_JOYPAD_API_HOST!
+    : process.env.EXPO_PUBLIC_JOYPAD_API_HOST_DEV!;
 
 async function getClientId() {
   let clientId = await SecureStore.getItemAsync("clientId");
@@ -54,7 +57,6 @@ export async function fetchToken() {
       body: JSON.stringify({ clientId }),
     });
 
-    console.log(response);
 
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}: ${response.statusText}`);
@@ -92,6 +94,7 @@ export async function authenticatedFetch(
   url: string,
   options: Omit<RequestInit, "body"> & { body?: any } = {}
 ) {
+
   const token = await fetchToken();
 
   const authenticatedOptions: RequestInit = {

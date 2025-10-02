@@ -21,7 +21,7 @@ export const useSocket = (): Socket | null => {
     }
 
 
-    const newSocket = io("https://joypad-api.onrender.com", {
+    const newSocket = io(API_URL, {
       transports: ["websocket", "polling"],
       auth: {
         userId: user.id,

@@ -48,9 +48,9 @@ export const registerUser = async (req: Request, res: Response) => {
 
     const baseUrl = process.env.APP_HOST;
 
-    let url = `${baseUrl}/api/auth/verify-email?uid=${userRecord.uid}`
+    let url = `${baseUrl}/api/auth/verify-email?uid=${userRecord.uid}`;
 
-    await sendVerificationEmail(user.email,url)
+    await sendVerificationEmail(user.email, url);
 
     console.log(newUser.toJSON());
 
@@ -98,7 +98,9 @@ export const verifyEmail = async (req: Request, res: Response) => {
 
     await admin.auth().updateUser(uidStr as string, { emailVerified: true });
 
-    const user = await User.findByPk(uidStr as string);
+    const user = await User.findByPk(uidStr as string, {
+      include: [{ model: Profile }],
+    });
     if (!user) return res.status(404).json({ message: "User not found" });
 
     if (user.verified) {
@@ -109,7 +111,10 @@ export const verifyEmail = async (req: Request, res: Response) => {
     await user.save();
 
     const socketManager = SocketManager.getInstance();
-    socketManager.emitToUser(user.id, "emailVerified", { success: true, user: user.toJSON() });
+    socketManager.emitToUser(user.id, "emailVerified", {
+      success: true,
+      user: user.toJSON(),
+    });
 
     res.send(`
       <html>

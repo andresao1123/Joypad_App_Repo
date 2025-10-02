@@ -152,3 +152,23 @@ export async function requestPasswordReset(email: string) {
     } as any;
   }
 }
+
+export async function recoverPassword(password: string) {
+  try {
+    const data = await authenticatedFetch("/reset-password", {
+      method: "POST",
+      body: { password },
+    });
+
+    return data;
+  } catch (error) {
+    console.error("Password recover failed:", error);
+
+    return {
+      success: false,
+      error: {
+        message: "Unable to reset password. Please try again.",
+      },
+    } as any;
+  }
+}

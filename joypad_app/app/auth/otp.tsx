@@ -83,7 +83,7 @@ const OtpScreen = () => {
 
           <Button
             title="Continue"
-            onPress={() => router.replace("/(tabs)")}
+            onPress={() => router.replace("/auth/reset-password")}
             disabled={!isOtpFilled}
             size="lg"
             style={styles.submit}

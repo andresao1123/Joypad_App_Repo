@@ -5,13 +5,12 @@ import TextField from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { Validators } from "@/constants/Validators";
 import { UserContext } from "@/contexts/userContext";
-import useAuth from "@/hooks/api/useAuth";
 import useColors from "@/hooks/useColors";
 import { Ionicons } from "@expo/vector-icons";
 import { useForm } from "@tanstack/react-form";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import React, { useContext, useEffect, useRef } from "react";
+import React, { useContext, useRef } from "react";
 import {
   Keyboard,
   StyleSheet,
@@ -30,17 +29,7 @@ const LoginScreen = () => {
   const { show } = useToast();
   const insets = useSafeAreaInsets();
 
-  const { user, logIn } = useContext(UserContext);
-
-  useEffect(() => {
-  if (user) {
-    if (!user.verified) {
-      router.replace("/general/auth/check-email");
-    } else {
-      router.replace("/general/(tabs)");
-    }
-  }
-}, [user]);
+  const { logIn } = useContext(UserContext);
 
   const form = useForm({
     defaultValues: {
@@ -48,12 +37,7 @@ const LoginScreen = () => {
       password: "",
     },
     onSubmit: async ({ value }) => {
-      const response = await logIn(
-        value.email,
-        value.password
-      ) as any;
-
-      console.log(response)
+      const response = (await logIn(value.email, value.password)) as any;
 
       if (!response.success) {
         show(
@@ -65,6 +49,14 @@ const LoginScreen = () => {
       }
 
       Keyboard.dismiss();
+
+      if (response.user?.verified) {
+        router.replace("/(tabs)");
+      }
+
+      if (response.user && !response.user?.verified) {
+        router.replace("/auth/check-email");
+      }
     },
   });
 
@@ -183,7 +175,7 @@ const LoginScreen = () => {
             <Text style={[styles.muted, { color: colors.tertiary }]}>
               No account?
             </Text>
-            <LinkText onPress={() => router.replace("/general/auth/register")}>
+            <LinkText onPress={() => router.replace("/auth/register")}>
               Register
             </LinkText>
           </View>
@@ -217,7 +209,6 @@ const styles = StyleSheet.create({
   },
   centerWrap: {
     flex: 1,
-    // marginTop: 100,
     maxWidth: 560,
     width: "100%",
     alignSelf: "center",

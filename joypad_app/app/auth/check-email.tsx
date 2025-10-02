@@ -17,10 +17,8 @@ const CheckEmailScreen = () => {
   const colors = useColors();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const {user, setUser, logOut } = useContext(UserContext);
+  const { user, setUser, logOut } = useContext(UserContext);
   const socket = useSocket();
-
-
 
   const handleOpenMailApp = async () => {
     const subject = encodeURIComponent("Your Joypad verification code");
@@ -41,7 +39,6 @@ const CheckEmailScreen = () => {
   };
 
   useEffect(() => {
-
     if (!socket) return;
 
     console.log("Setting up socket listener for emailVerified");
@@ -51,14 +48,13 @@ const CheckEmailScreen = () => {
       console.log(user);
       console.log("Navigating to (tabs)");
       setUser(user as User);
-      router.replace("/general/(tabs)");
+      router.replace("/(tabs)");
     });
 
     return () => {
       socket.off("emailVerified");
     };
   }, [socket]);
-
 
   return (
     <KeyboardAwareScrollView
@@ -116,7 +112,7 @@ const CheckEmailScreen = () => {
               title="Back to sign in"
               onPress={() => {
                 logOut();
-                router.replace("/general/auth/login");
+                router.replace("/auth/login");
               }}
               size="lg"
               variant="outlined"

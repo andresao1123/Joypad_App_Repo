@@ -10,9 +10,9 @@ import "react-native-reanimated";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ToastProvider } from "@/components/ui/Toast";
+import { UserProvider } from "@/contexts/userContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { UserProvider } from "@/contexts/userContext";
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -32,11 +32,15 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <ToastProvider>
             <UserProvider>
-              <Stack initialRouteName="general">
-                <Stack.Screen name="general" options={{ headerShown: false }} />
+              <Stack>
+                <Stack.Screen name="auth" options={{ headerShown: false }} />
+                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                <Stack.Screen
+                  name="+not-found"
+                  options={{ headerShown: false }}
+                />
               </Stack>
             </UserProvider>
-
             <StatusBar style="auto" />
           </ToastProvider>
         </QueryClientProvider>

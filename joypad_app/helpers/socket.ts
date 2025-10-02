@@ -11,6 +11,7 @@ export const useSocket = (): Socket | null => {
   const [socket, setSocket] = useState<Socket | null>(null);
 
   useEffect(() => {
+    console.log(API_URL)
     if (user?.id && !socket) {
       const newSocket = io(API_URL!, {
         transports: ["websocket"],

@@ -1,8 +1,11 @@
 import express, { Request, Response, Router } from "express";
 import dotenv from "dotenv";
-import {generateToken, validateTokenRequest } from "./middleware/authMiddleware";
-import {testRoutes} from "./routes/test_routes"
-import {gamesRoutes} from "./routes/games_routes"
+import {
+  generateToken,
+  validateTokenRequest,
+} from "./middleware/authMiddleware";
+import { testRoutes } from "./routes/test_routes";
+import { gamesRoutes } from "./routes/games_routes";
 import { authRoutes } from "./routes/auth_routes";
 import { corsMiddleware } from "./middleware/corsMiddleware";
 import http from "http";
@@ -12,21 +15,22 @@ dotenv.config();
 
 const app = express();
 
-
-
 const PORT = process.env.PORT || 3000;
 
+app.use(corsMiddleware);
+app.use(express.json());
 
 const server = http.createServer(app);
 SocketManager.init(server);
 
-function mountRoutes(router: Router, routes: { path: string; handler: Router }[], basePath = "/api") {
-  routes.forEach(r => router.use(r.path, r.handler));
+function mountRoutes(
+  router: Router,
+  routes: { path: string; handler: Router }[],
+  basePath = "/api"
+) {
+  routes.forEach((r) => router.use(r.path, r.handler));
   app.use(basePath, router);
 }
-
-app.use(corsMiddleware);
-app.use(express.json());
 
 app.post("/api/getToken", validateTokenRequest, (req, res) => {
   const { clientId } = req.body;
@@ -46,6 +50,34 @@ app.post("/api/getToken", validateTokenRequest, (req, res) => {
   }
 });
 
+app.get("/api/socket-test/:userId", (req: Request, res: Response) => {
+  const { userId } = req.params;
+  
+  try {
+    const socketManager = SocketManager.getInstance();
+    const roomInfo = socketManager.getRoomInfo(userId as string);
+    
+    console.log(`Test socket para usuario: ${userId}`);
+    
+    // Emitir evento de prueba
+    socketManager.emitToUser(userId as string, "test-event", { 
+      message: "Test desde API",
+      timestamp: new Date().toISOString()
+    });
+    
+    res.json({ 
+      success: true,
+      userId,
+      roomInfo,
+      totalConnected: socketManager.getConnectedSockets(),
+      message: "Evento emitido. Revisa la app móvil."
+    });
+  } catch (error: any) {
+    console.error("Error en socket test:", error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 const routes = [
   { path: "/test", handler: testRoutes },
   { path: "/games", handler: gamesRoutes },
@@ -55,11 +87,9 @@ const routes = [
 const apiRouter = Router();
 mountRoutes(apiRouter, routes, "/api");
 
-
 app.get("/", (req: Request, res: Response) => {
   res.send("Hello from Joypad API!");
 });
-
 
 server.listen(PORT, () => {
   console.log(`Joypad API corriendo en http://localhost:${PORT}`);

@@ -9,21 +9,50 @@ class SocketManager {
     this.io = new Server(server, {
       cors: {
         origin: "*",
-        methods: ["GET", "POST","PUT","DELETE"],
+        methods: ["GET", "POST", "PUT", "DELETE"],
+        credentials: true,
       },
+      transports: ["websocket", "polling"],
+      pingTimeout: 60000,
+      pingInterval: 25000,
+
+      allowUpgrades: true,
+
+      path: "/socket.io/",
     });
 
     this.io.on("connection", (socket: Socket) => {
       console.log("Nuevo cliente conectado:", socket.id);
 
+      const userId = socket.handshake.auth.userId;
+
+      if (userId) {
+        socket.join(userId);
+        console.log(` Socket ${socket.id} registrado en room: ${userId}`);
+      } else {
+        console.warn("Socket conectado sin userId");
+      }
+
       socket.on("registerUserSocket", (userId: string) => {
         socket.join(userId);
-        console.log(`Socket ${socket.id} registrado en room ${userId}`);
+        console.log(
+          `Socket ${socket.id} registrado manualmente en room: ${userId}`
+        );
+      });
+
+      socket.conn.on("upgrade", (transport) => {
+        console.log(`Transport actualizado a: ${transport.name}`);
       });
 
       socket.on("disconnect", () => {
         console.log(`Cliente desconectado: ${socket.id}`);
       });
+      socket.on("error", (error) => {
+        console.error(` Error en socket ${socket.id}:`, error);
+      });
+    });
+    this.io.engine.on("connection_error", (err) => {
+      console.error("Connection error:", err);
     });
   }
 
@@ -31,6 +60,7 @@ class SocketManager {
   public static init(server: http.Server): SocketManager {
     if (!SocketManager.instance) {
       SocketManager.instance = new SocketManager(server);
+      console.log("SocketManager inicializado");
     }
     return SocketManager.instance;
   }
@@ -51,6 +81,19 @@ class SocketManager {
 
   public emitToAll(event: string, data: any): void {
     this.io.emit(event, data);
+  }
+
+  public getConnectedSockets(): number {
+    return this.io.sockets.sockets.size;
+  }
+
+  public getRoomInfo(roomId: string) {
+    const room = this.io.sockets.adapter.rooms.get(roomId);
+    return {
+      exists: !!room,
+      size: room?.size || 0,
+      sockets: room ? Array.from(room) : [],
+    };
   }
 }
 

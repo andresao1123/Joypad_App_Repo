@@ -109,7 +109,7 @@ export const verifyEmail = async (req: Request, res: Response) => {
     await user.save();
 
     const socketManager = SocketManager.getInstance();
-    socketManager.emitToUser(user.id, "emailVerified", { success: true });
+    socketManager.emitToUser(user.id, "emailVerified", { success: true, user: user.toJSON() });
 
     res.send(`
       <html>

@@ -1,8 +1,8 @@
 // import UserProfile from "@/components/profile/UserProfile"; // component to get data from API example can be change later
-import { User } from '@/models/User';
+import { User } from '@/models/user';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
 export default function ProfileMenuScreen() {
 
@@ -46,7 +46,7 @@ export default function ProfileMenuScreen() {
   return (
     <View style={styles.screen}>
       <View style={styles.left}>
-        <Pressable onPress={() => {/*  */}}>
+        <Pressable onPress={() => router.push("/profile/profileOverview")}>
           <Text style={styles.menuText}>Overview</Text>
         </Pressable>
 
@@ -70,9 +70,7 @@ export default function ProfileMenuScreen() {
       <View style={styles.right}>
         <View style={styles.action}>
           <View style={styles.circle}>
-             {user.avatar ? (
-              <Image source={{ uri: user.avatar }} style={styles.avatar} />
-              ) : (
+             {(
                 <View style={[styles.avatar, styles.avatarPlaceholder]}>
                   <Text style={{ fontSize: 20, color: "white" }}>
                     {user.username[0].toUpperCase()}
@@ -95,7 +93,7 @@ export default function ProfileMenuScreen() {
 
         <Pressable style={styles.action} onPress={() => router.push("/profile/updateProfile")}>
           <View style={styles.circle}><Text style={styles.icon}>⚙️</Text></View>
-          <Text style={styles.label}>Setting</Text>
+          <Text style={styles.label}>Update Profile</Text>
         </Pressable>
 
         <View style={styles.action}>

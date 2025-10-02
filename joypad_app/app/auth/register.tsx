@@ -5,13 +5,16 @@ import TextField from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { Validators } from "@/constants/Validators";
 import useAuth from "@/hooks/api/useAuth";
+import { authenticatedFetch } from "@/hooks/joypad_api/client/auth";
 import useColors from "@/hooks/useColors";
+import { Profile } from "@/models/profile";
+import { User } from "@/models/user";
 import { Ionicons } from "@expo/vector-icons";
 import { useForm } from "@tanstack/react-form";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import React, { useRef } from "react";
 import * as SecureStore from "expo-secure-store";
+import React, { useRef } from "react";
 import {
   Keyboard,
   StyleSheet,
@@ -23,9 +26,6 @@ import {
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { User } from "@/models/user";
-import { Profile } from "@/models/profile";
-import { authenticatedFetch } from "@/hooks/joypad_api/client/auth";
 
 const RegisterScreen = () => {
   const colors = useColors();
@@ -50,10 +50,8 @@ const RegisterScreen = () => {
 
       const newUser = await authenticatedFetch("/auth/register", {
         method: "POST",
-        body: { user, password: value.password }, 
+        body: { user, password: value.password },
       });
-
-
 
       if (!newUser.success) {
         show(
@@ -67,7 +65,7 @@ const RegisterScreen = () => {
       SecureStore.setItemAsync("userLogged", JSON.stringify(newUser.user));
 
       Keyboard.dismiss();
-      router.replace("/general/auth/check-email");
+      router.replace("/auth/check-email");
     },
   });
 
@@ -206,7 +204,7 @@ const RegisterScreen = () => {
             <Text style={[styles.muted, { color: colors.tertiary }]}>
               Already have an account?
             </Text>
-            <LinkText onPress={() => router.replace("/general/auth/login")}>
+            <LinkText onPress={() => router.replace("/auth/login")}>
               Sign in
             </LinkText>
           </View>

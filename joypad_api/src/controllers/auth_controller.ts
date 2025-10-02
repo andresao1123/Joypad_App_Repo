@@ -6,6 +6,7 @@ import { Profile } from "../models/profile";
 import axios from "axios";
 import { Transaction } from "sequelize";
 import { sendVerificationEmail } from "../helpers/sendgrid";
+import SocketManager from "../helpers/webSockets";
 
 export const registerUser = async (req: Request, res: Response) => {
   const { user } = req.body;
@@ -106,6 +107,9 @@ export const verifyEmail = async (req: Request, res: Response) => {
 
     user.verified = true;
     await user.save();
+
+    const socketManager = SocketManager.getInstance();
+    socketManager.emitToUser(user.id, "emailVerified", { success: true });
 
     res.send(`
       <html>

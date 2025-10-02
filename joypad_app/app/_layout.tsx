@@ -12,6 +12,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ToastProvider } from "@/components/ui/Toast";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { UserProvider } from "@/contexts/userContext";
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -25,17 +26,17 @@ export default function RootLayout() {
     // Async font loading only occurs in development.
     return null;
   }
-
   return (
     <SafeAreaProvider>
       <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
         <QueryClientProvider client={queryClient}>
           <ToastProvider>
-            <Stack initialRouteName="auth">
-              <Stack.Screen name="auth" options={{ headerShown: false }} />
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              <Stack.Screen name="+not-found" />
-            </Stack>
+            <UserProvider>
+              <Stack initialRouteName="general">
+                <Stack.Screen name="general" options={{ headerShown: false }} />
+              </Stack>
+            </UserProvider>
+
             <StatusBar style="auto" />
           </ToastProvider>
         </QueryClientProvider>

@@ -1,10 +1,12 @@
 import Button from "@/components/ui/Button";
 import Divider from "@/components/ui/Divider";
+import { UserContext } from "@/contexts/userContext";
+import { useSocket } from "@/helpers/socket";
 import useColors from "@/hooks/useColors";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import React from "react";
+import React, { useContext, useEffect } from "react";
 import { Linking, StyleSheet, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
@@ -14,6 +16,8 @@ const CheckEmailScreen = () => {
   const colors = useColors();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const {logOut } = useContext(UserContext);
+  const socket = useSocket();
 
   const handleOpenMailApp = async () => {
     const subject = encodeURIComponent("Your Joypad verification code");
@@ -32,6 +36,24 @@ const CheckEmailScreen = () => {
       await WebBrowser.openBrowserAsync("https://mail.google.com");
     }
   };
+
+  useEffect(() => {
+
+    console.log("Socket entederd effect:");
+    if (!socket) return;
+
+    console.log("Setting up socket listener for emailVerified");
+
+    socket.on("emailVerified", (data) => {
+      console.log("email verified successfully:", data);
+      router.replace("/general/(tabs)");
+    });
+
+    return () => {
+      socket.off("emailVerified");
+    };
+  }, [socket]);
+
 
   return (
     <KeyboardAwareScrollView
@@ -87,7 +109,10 @@ const CheckEmailScreen = () => {
 
             <Button
               title="Back to sign in"
-              onPress={() => router.replace("/auth/login")}
+              onPress={() => {
+                logOut();
+                router.replace("/general/auth/login");
+              }}
               size="lg"
               variant="outlined"
               accessibilityLabel="Back to sign in"

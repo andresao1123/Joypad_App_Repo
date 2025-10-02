@@ -5,11 +5,20 @@ import {testRoutes} from "./routes/test_routes"
 import {gamesRoutes} from "./routes/games_routes"
 import { authRoutes } from "./routes/auth_routes";
 import { corsMiddleware } from "./middleware/corsMiddleware";
+import http from "http";
+import SocketManager from "./helpers/webSockets";
 
 dotenv.config();
 
 const app = express();
+
+
+
 const PORT = process.env.PORT || 3000;
+
+
+const server = http.createServer(app);
+SocketManager.init(server);
 
 function mountRoutes(router: Router, routes: { path: string; handler: Router }[], basePath = "/api") {
   routes.forEach(r => router.use(r.path, r.handler));
@@ -52,6 +61,6 @@ app.get("/", (req: Request, res: Response) => {
 });
 
 
-app.listen(PORT, async () => {
-  console.log(`Joypad API is running on http://localhost:${PORT}`);
+server.listen(PORT, () => {
+  console.log(`Joypad API corriendo en http://localhost:${PORT}`);
 });

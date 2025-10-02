@@ -108,9 +108,6 @@ export async function authenticatedFetch(
 
   const response = await fetch(host + url, authenticatedOptions);
 
-  console.log("response status:", response.status);
-  console.log("response headers:", response.headers);
-
   if (response.status === 401 || response.status === 403) {
     clearTokenCache();
     const newToken = await fetchToken();
@@ -133,3 +130,4 @@ export async function resetClientId() {
   await SecureStore.deleteItemAsync("clientId");
   clearTokenCache();
 }
+

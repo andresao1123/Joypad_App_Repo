@@ -3,6 +3,7 @@ import Divider from "@/components/ui/Divider";
 import { UserContext } from "@/contexts/userContext";
 import { useSocket } from "@/helpers/socket";
 import useColors from "@/hooks/useColors";
+import { User } from "@/models/user";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
@@ -16,8 +17,10 @@ const CheckEmailScreen = () => {
   const colors = useColors();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const {logOut } = useContext(UserContext);
+  const {user, setUser, logOut } = useContext(UserContext);
   const socket = useSocket();
+
+
 
   const handleOpenMailApp = async () => {
     const subject = encodeURIComponent("Your Joypad verification code");
@@ -39,13 +42,15 @@ const CheckEmailScreen = () => {
 
   useEffect(() => {
 
-    console.log("Socket entederd effect:");
     if (!socket) return;
 
     console.log("Setting up socket listener for emailVerified");
 
     socket.on("emailVerified", (data) => {
-      console.log("email verified successfully:", data);
+      const { success, user } = data;
+      console.log(user);
+      console.log("Navigating to (tabs)");
+      setUser(user as User);
       router.replace("/general/(tabs)");
     });
 

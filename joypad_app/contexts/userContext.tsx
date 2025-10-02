@@ -21,13 +21,13 @@ export const UserContext = createContext<UserContextType>({
 });
 
 export const UserProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUserState] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function loadUser() {
       const value = await SecureStore.getItemAsync("userLogged");
-      setUser(value ? JSON.parse(value) : null);
+      setUserState(value ? JSON.parse(value) : null);
       setLoading(false);
     }
     loadUser();
@@ -37,6 +37,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     await SecureStore.deleteItemAsync("userLogged");
     setUser(null);
   };
+  
 
   const logIn = async (user: string, password: string): Promise<Object> => {
     const loggedInUser = await authenticatedFetch("/auth/login", {
@@ -54,6 +55,15 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     } else {
       return Promise.resolve(loggedInUser);
     }
+  };
+
+  const setUser = async (newUser: User | null) => {
+    if (newUser) {
+      await SecureStore.setItemAsync("userLogged", JSON.stringify(newUser));
+    } else {
+      await SecureStore.deleteItemAsync("userLogged");
+    }
+    setUserState(newUser);
   };
 
   return (

@@ -4,13 +4,16 @@ import LinkText from "@/components/ui/LinkText";
 import TextField from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { Validators } from "@/constants/Validators";
+import { UserContext } from "@/contexts/userContext";
+import { authenticatedFetch } from "@/hooks/joypad_api/client/auth";
 import useColors from "@/hooks/useColors";
-import useRegistration from "@/hooks/useRegistration";
+import { Profile } from "@/models/profile";
+import { User } from "@/models/user";
 import { Ionicons } from "@expo/vector-icons";
 import { useForm } from "@tanstack/react-form";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import React, { useRef } from "react";
+import React, { useContext, useRef } from "react";
 import {
   Keyboard,
   StyleSheet,
@@ -28,7 +31,7 @@ const RegisterScreen = () => {
   const router = useRouter();
   const { show } = useToast();
   const insets = useSafeAreaInsets();
-  const { setAccountInfo } = useRegistration();
+  const { setUser } = useContext(UserContext);
 
   const form = useForm({
     defaultValues: {
@@ -38,17 +41,34 @@ const RegisterScreen = () => {
     },
     onSubmit: async ({ value }) => {
       try {
-        setAccountInfo({
-          displayedName: value.displayedName,
+        const user = {
           email: value.email,
-          password: value.password,
+          profile: {
+            username: value.displayedName.trim(),
+          } as Profile,
+        } as User;
+
+        const newUser = await authenticatedFetch("/auth/register", {
+          method: "POST",
+          body: { user, password: value.password },
         });
 
+        if (!newUser.success) {
+          show(
+            newUser.error?.message ?? "Unable to register. Please try again.",
+            "error"
+          );
+
+          return;
+        }
+
+        await setUser(newUser.user as User);
+
         Keyboard.dismiss();
-        router.replace("/auth/personal-info");
+        router.replace("/auth/check-email");
       } catch (error: any) {
         show(
-          error?.message ?? "Unable to continue. Please try again.",
+          error?.message ?? "Unable to register. Please try again.",
           "error"
         );
       }

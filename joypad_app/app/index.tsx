@@ -5,10 +5,6 @@ import { useContext } from "react";
 export default function Index() {
   const { user, loading } = useContext(UserContext);
 
-  if (2 > 1) {
-    return <Redirect href="/auth/otp" />;
-  }
-
   if (loading) {
     return null;
   }

@@ -45,6 +45,7 @@ class SocketManager {
 
   // métodos públicos
   public emitToUser(userId: string, event: string, data: any): void {
+    console.log(`Emitiendo evento ${event} al usuario ${userId}`);
     this.io.to(userId).emit(event, data);
   }
 

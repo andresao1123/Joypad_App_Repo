@@ -1,11 +1,13 @@
+import { User } from "./user";
+
 export interface Profile {
   id: number;
   user_id: string;
-  first_name: string;
-  last_name: string;
-  birthday: Date; 
+  username: string;
+  birthday: Date;
   sex: string;
   profile_photo: string;
-  created_at: Date; 
-  updated_at: Date; 
+  created_at: Date;
+  updated_at: Date;
+  user: User;
 }

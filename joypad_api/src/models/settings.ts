@@ -18,15 +18,15 @@ export class Settings
   extends Model<SettingsAttributes, SettingsCreationAttributes>
   implements SettingsAttributes
 {
-  public id!: number;
-  public user_id!: string;
-  public allow_notifications!: boolean | null;
-  public dark_mode!: boolean | null;
-  public preferred_stores!: string | null;
-  public custom_store_notification!: boolean;
-  public created_at!: Date;
-  public updated_at!: Date;
-  public user!: User;
+  declare id: number;
+  declare user_id: string;
+  declare allow_notifications: boolean | null;
+  declare dark_mode: boolean | null;
+  declare preferred_stores: string | null;
+  declare custom_store_notification: boolean;
+  declare created_at: Date;
+  declare updated_at: Date;
+  declare user: User;
 
   static initModel(sequelize: Sequelize): typeof Settings {
     Settings.init(
@@ -59,6 +59,6 @@ export class Settings
   }
 
   static associate() {
-    Settings.belongsTo(User, { foreignKey: "user_id" });
+    Settings.belongsTo(User, { foreignKey: "user_id", as: "user" });
   }
 }

@@ -4,11 +4,25 @@ import GameList from "@/components/home/GameList";
 import useGamesApi from "@/hooks/api/useGames";
 import { authenticatedFetch } from "@/hooks/joypad_api/client/auth";
 import useColors from "@/hooks/useColors";
-import { Game } from "@/models/Game";
-import { useEffect } from "react";
+import { Game, GamesResponse } from "@/models/Game";
+import { useEffect, useState } from "react";
 
 export default function HomeScreen() {
-  const { data, isLoading, error } = useGamesApi();
+  const [games, setGames] = useState<GamesResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    authenticatedFetch("/games/get_games")
+      .then((res) => {
+        setGames(res.data);
+      })
+      .catch((err) => {
+        setError(err.message);
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
   const colors = useColors();
 
   const handleGamePress = (game: Game) => {
@@ -32,8 +46,8 @@ export default function HomeScreen() {
       </ThemedText>
 
       <GameList
-        games={data?.results || []}
-        isLoading={isLoading}
+        games={games?.results || []}
+        isLoading={loading}
         onGamePress={handleGamePress}
       />
 

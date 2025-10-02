@@ -5,7 +5,7 @@ import { User } from "./user";
 export interface ThreadAttributes {
   id: number;
   category_id: number;
-  creator: string;
+  creator_id: string;
   title: string;
   comment: string | null;
   created_at: Date;
@@ -18,14 +18,15 @@ export class Thread
   extends Model<ThreadAttributes, ThreadCreationAttributes>
   implements ThreadAttributes
 {
-  public id!: number;
-  public category_id!: number;
-  public creator!: string;
-  public title!: string;
-  public comment!: string | null;
-  public created_at!: Date;
-  public updated_at!: Date;
-  public category!: Category;
+  declare id: number;
+  declare category_id: number;
+  declare creator_id: string;
+  declare title: string;
+  declare comment: string | null;
+  declare created_at: Date;
+  declare updated_at: Date;
+  declare category: Category;
+  declare creator: User;
 
   static initModel(sequelize: Sequelize): typeof Thread {
     Thread.init(
@@ -36,7 +37,7 @@ export class Thread
           primaryKey: true,
         },
         category_id: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false },
-        creator: { type: DataTypes.STRING(255), allowNull: false },
+        creator_id: { type: DataTypes.STRING(255), allowNull: false },
         title: { type: DataTypes.STRING(100), allowNull: false },
         comment: { type: DataTypes.TEXT, allowNull: true },
         created_at: { type: DataTypes.DATE, allowNull: false },
@@ -54,7 +55,7 @@ export class Thread
   }
 
   static associate() {
-    Thread.belongsTo(User, { foreignKey: "creator" });
-    Thread.belongsTo(Category, { foreignKey: "category_id" });
+    Thread.belongsTo(User, { foreignKey: "creator_id", as: "creator" });
+    Thread.belongsTo(Category, { foreignKey: "category_id", as: "category" });
   }
 }

@@ -4,13 +4,14 @@ import LinkText from "@/components/ui/LinkText";
 import TextField from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { Validators } from "@/constants/Validators";
+import { UserContext } from "@/contexts/userContext";
 import useAuth from "@/hooks/api/useAuth";
 import useColors from "@/hooks/useColors";
 import { Ionicons } from "@expo/vector-icons";
 import { useForm } from "@tanstack/react-form";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import React, { useRef } from "react";
+import React, { useContext, useEffect, useRef } from "react";
 import {
   Keyboard,
   StyleSheet,
@@ -23,29 +24,40 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const RegisterScreen = () => {
+const LoginScreen = () => {
   const colors = useColors();
   const router = useRouter();
   const { show } = useToast();
   const insets = useSafeAreaInsets();
-  const { register } = useAuth();
+
+  const { user, logIn } = useContext(UserContext);
+
+  useEffect(() => {
+  if (user) {
+    if (!user.verified) {
+      router.replace("/general/auth/check-email");
+    } else {
+      router.replace("/general/(tabs)");
+    }
+  }
+}, [user]);
 
   const form = useForm({
     defaultValues: {
-      displayedName: "",
       email: "",
       password: "",
     },
     onSubmit: async ({ value }) => {
-      const response = await register({
-        displayedName: value.displayedName,
-        email: value.email,
-        password: value.password,
-      });
+      const response = await logIn(
+        value.email,
+        value.password
+      ) as any;
 
-      if (!response.ok) {
+      console.log(response)
+
+      if (!response.success) {
         show(
-          response.error?.message ?? "Unable to register. Please try again.",
+          response.error?.message ?? "Invalid credentials. Please try again.",
           "error"
         );
 
@@ -53,13 +65,15 @@ const RegisterScreen = () => {
       }
 
       Keyboard.dismiss();
-      router.replace("/auth/check-email");
     },
   });
 
-  const nameRef = useRef<TextInput | null>(null);
   const emailRef = useRef<TextInput | null>(null);
   const passwordRef = useRef<TextInput | null>(null);
+
+  const handleForgot = () => {
+    show("Password reset is coming soon", "info");
+  };
 
   return (
     <KeyboardAwareScrollView
@@ -74,16 +88,14 @@ const RegisterScreen = () => {
     >
       <View style={styles.logoContainer}>
         <Image
-          source={require("@/assets/images/clap.png")}
+          source={require("@/assets/images/waving-hand.png")}
           style={[styles.logo, { backgroundColor: colors.tertiary }]}
         />
       </View>
 
-      <Text style={[styles.title, { color: colors.text }]}>
-        Create your account
-      </Text>
+      <Text style={[styles.title, { color: colors.text }]}>Welcome back!</Text>
       <Text style={[styles.muted, { color: colors.tertiary }]}>
-        Please enter your details to continue.
+        Please enter your email and password to continue.
       </Text>
 
       <Divider icon="person" style={{ marginTop: 40 }} />
@@ -94,31 +106,6 @@ const RegisterScreen = () => {
           exiting={FadeOut.duration(150)}
           style={styles.formCard}
         >
-          <form.Field
-            name="displayedName"
-            validators={Validators.combine(
-              Validators.required("Displayed name"),
-              Validators.minLength(2, "Displayed name"),
-              Validators.maxLength(50, "Displayed name")
-            )}
-          >
-            {(field) => (
-              <TextField
-                value={field.state.value}
-                onChangeText={(text) => field.handleChange(text)}
-                autoCapitalize="words"
-                autoCorrect={false}
-                errorText={field.state.meta.errors[0]}
-                onInvalid={() => field.setMeta((m) => ({ ...m }))}
-                placeholder="Displayed name"
-                containerStyle={styles.control}
-                returnKeyType="next"
-                inputRef={nameRef}
-                onSubmitEditing={() => emailRef.current?.focus()}
-              />
-            )}
-          </form.Field>
-
           <form.Field name="email" validators={Validators.email}>
             {(field) => (
               <TextField
@@ -174,26 +161,30 @@ const RegisterScreen = () => {
             )}
           </form.Field>
 
+          <View style={styles.linkRight}>
+            <LinkText onPress={handleForgot}>Forgot password?</LinkText>
+          </View>
+
           <form.Subscribe selector={(s) => [s.canSubmit, s.isSubmitting]}>
             {([canSubmit, submitting]) => (
               <Button
-                title={submitting ? "Creating..." : "Create account"}
+                title={submitting ? "Signing in..." : "Sign in"}
                 onPress={() => form.handleSubmit().catch(() => {})}
                 disabled={!canSubmit}
                 loading={submitting}
                 size="lg"
                 style={styles.submit}
-                accessibilityLabel="Create account"
+                accessibilityLabel="Sign in"
               />
             )}
           </form.Subscribe>
 
           <View style={styles.linksRow}>
             <Text style={[styles.muted, { color: colors.tertiary }]}>
-              Already have an account?
+              No account?
             </Text>
-            <LinkText onPress={() => router.replace("/auth/login")}>
-              Sign in
+            <LinkText onPress={() => router.replace("/general/auth/register")}>
+              Register
             </LinkText>
           </View>
         </Animated.View>
@@ -202,7 +193,7 @@ const RegisterScreen = () => {
   );
 };
 
-export default RegisterScreen;
+export default LoginScreen;
 
 const styles = StyleSheet.create({
   container: {
@@ -226,6 +217,7 @@ const styles = StyleSheet.create({
   },
   centerWrap: {
     flex: 1,
+    // marginTop: 100,
     maxWidth: 560,
     width: "100%",
     alignSelf: "center",

@@ -45,8 +45,6 @@ export async function fetchToken() {
   const clientId = await getClientId();
 
   try {
-    console.log(`${host}/getToken`)
-
     const response = await fetch(`${host}/getToken`, {
       method: "POST",
       headers: {
@@ -90,17 +88,22 @@ export function isTokenValid(): boolean {
 
 export async function authenticatedFetch(
   url: string,
-  options: RequestInit = {}
+  options: Omit<RequestInit, "body"> & { body?: any } = {}
 ) {
   const token = await fetchToken();
 
   const authenticatedOptions: RequestInit = {
     ...options,
+    method: options.method || "GET", // default to GET
     headers: {
       ...options.headers,
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
     },
+    body:
+    options.body && options.method?.toUpperCase() !== "GET"
+      ? JSON.stringify(options.body)
+      : undefined,
   };
 
   const response = await fetch(host + url, authenticatedOptions);
@@ -114,12 +117,9 @@ export async function authenticatedFetch(
       Authorization: `Bearer ${newToken}`,
     };
 
-    const newResponse = await fetch(host + url, authenticatedOptions);
-
-    const newData = await newResponse.json();
-    console.log(newData);
-
-    return newResponse;
+    const retryResponse = await fetch(host + url, authenticatedOptions);
+    const data = await retryResponse.json();
+    return data;
   }
   const data = await response.json();
 
@@ -130,3 +130,4 @@ export async function resetClientId() {
   await SecureStore.deleteItemAsync("clientId");
   clearTokenCache();
 }
+

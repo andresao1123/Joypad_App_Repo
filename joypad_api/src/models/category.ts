@@ -9,9 +9,9 @@ export interface CategoriesAttributes {
 type CategoriesCreationAttributes = Optional<CategoriesAttributes, "id">;
 
 export class Category extends Model<CategoriesAttributes, CategoriesCreationAttributes> implements CategoriesAttributes {
-  public id!: number;
-  public name!: string;
-  public created_at!: number;
+  declare id: number;
+  declare name: string;
+  declare created_at: number;
 
   static initModel(sequelize: Sequelize): typeof Category {
     Category.init({

@@ -3,13 +3,10 @@ import path from "path";
 import jwt from "jsonwebtoken";
 import { Request, Response, NextFunction } from "express";
 import hashBlacklist from "./hashes_blacklist";
+import { loadPrivateKey, loadPublicKey } from "../keys";
 
-const privateKey = fs.readFileSync(
-  path.join(__dirname, "../../keys/private.pem")
-);
-const publicKey = fs.readFileSync(
-  path.join(__dirname, "../../keys/public.pem")
-);
+const privateKey = loadPrivateKey();
+const publicKey = loadPublicKey();
 
 const rateLimitMap = new Map<
   string,

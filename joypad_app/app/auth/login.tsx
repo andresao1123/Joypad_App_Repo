@@ -44,8 +44,6 @@ const LoginScreen = () => {
           response.error?.message ?? "Invalid credentials. Please try again.",
           "error"
         );
-
-        return;
       }
 
       Keyboard.dismiss();

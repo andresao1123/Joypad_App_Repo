@@ -1,21 +1,25 @@
 import { UserContext } from "@/contexts/userContext";
+import { RegistrationProvider } from "@/hooks/useRegistration";
 import { Stack } from "expo-router";
 import { useContext } from "react";
 
 export default function AuthLayout() {
-  const { user, loading } = useContext(UserContext);
+  const { user } = useContext(UserContext);
 
-  let initialRoute = "login";
-  if (user && !user.verified) initialRoute = "check-email";
+  const initialRoute = user && !user.verified ? "check-email" : "login";
 
   return (
-    <Stack
-      initialRouteName={initialRoute}
-      screenOptions={{ headerShown: false }}
-    >
-      <Stack.Screen name="login" />
-      <Stack.Screen name="register" />
-      <Stack.Screen name="check-email" />
-    </Stack>
+    <RegistrationProvider>
+      <Stack
+        initialRouteName={initialRoute}
+        screenOptions={{ headerShown: false }}
+      >
+        <Stack.Screen name="login" />
+        <Stack.Screen name="otp" />
+        <Stack.Screen name="register" />
+        <Stack.Screen name="personal-info" />
+        <Stack.Screen name="check-email" />
+      </Stack>
+    </RegistrationProvider>
   );
 }

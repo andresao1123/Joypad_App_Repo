@@ -4,16 +4,12 @@ import LinkText from "@/components/ui/LinkText";
 import TextField from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { Validators } from "@/constants/Validators";
-import useAuth from "@/hooks/api/useAuth";
-import { authenticatedFetch } from "@/hooks/joypad_api/client/auth";
 import useColors from "@/hooks/useColors";
-import { Profile } from "@/models/profile";
-import { User } from "@/models/user";
+import useRegistration from "@/hooks/useRegistration";
 import { Ionicons } from "@expo/vector-icons";
 import { useForm } from "@tanstack/react-form";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import * as SecureStore from "expo-secure-store";
 import React, { useRef } from "react";
 import {
   Keyboard,
@@ -32,7 +28,7 @@ const RegisterScreen = () => {
   const router = useRouter();
   const { show } = useToast();
   const insets = useSafeAreaInsets();
-  const { register } = useAuth();
+  const { setAccountInfo } = useRegistration();
 
   const form = useForm({
     defaultValues: {
@@ -41,31 +37,21 @@ const RegisterScreen = () => {
       password: "",
     },
     onSubmit: async ({ value }) => {
-      let user = {
-        email: value.email,
-        profile: {
-          username: value.displayedName.trim(),
-        } as Profile,
-      } as User;
+      try {
+        setAccountInfo({
+          displayedName: value.displayedName,
+          email: value.email,
+          password: value.password,
+        });
 
-      const newUser = await authenticatedFetch("/auth/register", {
-        method: "POST",
-        body: { user, password: value.password },
-      });
-
-      if (!newUser.success) {
+        Keyboard.dismiss();
+        router.replace("/auth/personal-info");
+      } catch (error: any) {
         show(
-          newUser.error?.message ?? "Unable to register. Please try again.",
+          error?.message ?? "Unable to continue. Please try again.",
           "error"
         );
-
-        return;
       }
-
-      SecureStore.setItemAsync("userLogged", JSON.stringify(newUser.user));
-
-      Keyboard.dismiss();
-      router.replace("/auth/check-email");
     },
   });
 

@@ -1,0 +1,151 @@
+import Button from "@/components/ui/Button";
+import Divider from "@/components/ui/Divider";
+import useColors from "@/hooks/useColors";
+import { Image } from "expo-image";
+import { useRouter } from "expo-router";
+import React, { useMemo, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import { OtpInput } from "react-native-otp-entry";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+const OtpScreen = () => {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+
+  const [otpCode, setOtpCode] = useState("");
+
+  const isOtpFilled = useMemo(() => otpCode.length >= 4, [otpCode]);
+
+  return (
+    <KeyboardAwareScrollView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={styles.scrollContent}
+      keyboardShouldPersistTaps="handled"
+      enableOnAndroid
+      enableAutomaticScroll
+      extraScrollHeight={insets.bottom + 40}
+      bounces={false}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={styles.logoContainer}>
+        <Image
+          source={require("@/assets/images/mail.png")}
+          style={[styles.logo, { backgroundColor: colors.tertiary }]}
+        />
+      </View>
+
+      <Text style={[styles.title, { color: colors.text }]}>
+        Check your inbox
+      </Text>
+      <Text style={[styles.muted, { color: colors.tertiary }]}>
+        Enter the 4-digit code we sent to your email.
+      </Text>
+
+      <Divider icon="lock-closed" style={{ marginTop: 40 }} />
+
+      <View style={styles.centerWrap}>
+        <Animated.View
+          entering={FadeIn.duration(250)}
+          exiting={FadeOut.duration(150)}
+          style={styles.formCard}
+        >
+          <View style={styles.otpContainer}>
+            <OtpInput
+              numberOfDigits={4}
+              autoFocus
+              focusColor={colors.primary}
+              type="numeric"
+              onTextChange={(text) => setOtpCode(text)}
+              onFilled={(text) => setOtpCode(text)}
+              theme={{
+                containerStyle: { gap: 16 },
+                pinCodeContainerStyle: {
+                  borderWidth: 1,
+                  borderRadius: 14,
+                  borderColor: colors.tertiary,
+                  backgroundColor: colors.background,
+                },
+                focusedPinCodeContainerStyle: {
+                  borderColor: colors.primary,
+                },
+                filledPinCodeContainerStyle: {
+                  borderColor: colors.primary,
+                },
+                pinCodeTextStyle: { color: colors.text, fontSize: 18 },
+                placeholderTextStyle: { color: colors.tertiary },
+                focusStickStyle: { backgroundColor: colors.primary },
+              }}
+            />
+          </View>
+
+          <Button
+            title="Continue"
+            onPress={() => router.replace("/(tabs)")}
+            disabled={!isOtpFilled}
+            size="lg"
+            style={styles.submit}
+            accessibilityLabel="Continue"
+          />
+        </Animated.View>
+      </View>
+    </KeyboardAwareScrollView>
+  );
+};
+
+export default OtpScreen;
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    paddingHorizontal: 20,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: 24,
+  },
+  logoContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingTop: 100,
+    paddingBottom: 40,
+  },
+  logo: {
+    width: 80,
+    height: 80,
+    borderRadius: 16,
+  },
+  centerWrap: {
+    flex: 1,
+    maxWidth: 560,
+    width: "100%",
+    alignSelf: "center",
+    alignItems: "center",
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: "700",
+    marginBottom: 16,
+    textAlign: "center",
+  },
+  formCard: {
+    width: "100%",
+    borderRadius: 16,
+    padding: 20,
+    gap: 4,
+  },
+  muted: {
+    fontSize: 14,
+    textAlign: "center",
+  },
+  otpContainer: {
+    alignSelf: "center",
+    width: 252,
+    marginTop: 6,
+  },
+  submit: {
+    marginTop: 72,
+  },
+});

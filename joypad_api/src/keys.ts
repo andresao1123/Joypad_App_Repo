@@ -3,7 +3,7 @@ import path from "path";
 
 export function loadPrivateKey(): Buffer {
   const locations = [
-    path.join(__dirname, "../../keys/private.pem"),
+    path.join(__dirname, "../keys/private.pem"),
     "/etc/secrets/private.pem",
   ];
 
@@ -22,7 +22,7 @@ export function loadPrivateKey(): Buffer {
 
 export function loadPublicKey(): Buffer {
   const locations = [
-    path.join(__dirname, "../../keys/public.pem"),
+    path.join(__dirname, "../keys/public.pem"),
     "/etc/secrets/public.pem",
   ];
 

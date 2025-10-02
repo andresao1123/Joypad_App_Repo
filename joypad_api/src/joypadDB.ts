@@ -13,6 +13,7 @@ import process from "node:process";
 import dotenv from "dotenv";
 import { WishlistGame } from "./models/wishlist_game";
 import mysql2 from "mysql2";
+import { VerificationCode } from "./models/verification_code";
 
 dotenv.config();
 
@@ -57,7 +58,8 @@ const models = {
   Thread: Thread.initModel(sequelize),
   Answers: Answer.initModel(sequelize),
   Wishlist: Wishlist.initModel(sequelize),
-  WishlistGame: WishlistGame.initModel(sequelize)
+  WishlistGame: WishlistGame.initModel(sequelize),
+  VerificationCode: VerificationCode.initModel(sequelize)
 };
 
 // setup associations
@@ -70,5 +72,6 @@ Thread.associate();
 Answer.associate();
 Wishlist.associate(models);
 WishlistGame.associate(models);
+VerificationCode.associate();
 
 export default models;

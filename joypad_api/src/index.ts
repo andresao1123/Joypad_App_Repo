@@ -10,6 +10,7 @@ import { authRoutes } from "./routes/auth_routes";
 import { corsMiddleware } from "./middleware/corsMiddleware";
 import http from "http";
 import SocketManager from "./helpers/webSockets";
+import { userRoutes } from "./routes/user_routes";
 
 dotenv.config();
 
@@ -82,6 +83,7 @@ const routes = [
   { path: "/test", handler: testRoutes },
   { path: "/games", handler: gamesRoutes },
   { path: "/auth", handler: authRoutes },
+  { path: "/user", handler: userRoutes }
 ];
 
 const apiRouter = Router();

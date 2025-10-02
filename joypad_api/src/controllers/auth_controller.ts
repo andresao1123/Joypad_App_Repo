@@ -5,8 +5,12 @@ import { User } from "../models/user";
 import { Profile } from "../models/profile";
 import axios from "axios";
 import { Transaction } from "sequelize";
-import { sendVerificationEmail } from "../helpers/sendgrid";
+import {
+  sendRecoverPasswordEmail,
+  sendVerificationEmail,
+} from "../helpers/sendgrid";
 import SocketManager from "../helpers/webSockets";
+import { VerificationCode } from "../models/verification_code";
 
 export const registerUser = async (req: Request, res: Response) => {
   const { user } = req.body;
@@ -46,7 +50,10 @@ export const registerUser = async (req: Request, res: Response) => {
     await t.commit();
     transactionCommitted = true;
 
-    const baseUrl = process.env.APP_HOST;
+    const baseUrl =
+      process.env.NODE_ENV == "prod"
+        ? process.env.APP_HOST
+        : process.env.APP_HOST_DEV;
 
     let url = `${baseUrl}/api/auth/verify-email?uid=${userRecord.uid}`;
 
@@ -177,5 +184,148 @@ export const login = async (req: Request, res: Response) => {
     res
       .status(401)
       .json({ success: false, message: "Invalid email or password" });
+  }
+};
+
+export const requestRecoverPassword = async (req: Request, res: Response) => {
+  const { email } = req.body;
+
+  if (!email) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Email is required" });
+  }
+
+  try {
+    const user = await User.findOne({
+      where: { email },
+      include: [{ model: Profile, as: "profile" }],
+    });
+
+    if (!user) {
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found" });
+    }
+
+    let code: number = 0;
+    let codeStr: string = "";
+
+    while (true) {
+      code = Math.floor(Math.random() * 10000);
+      codeStr = code.toString().padStart(4, "0");
+
+      const existingCode = await VerificationCode.findOne({
+        where: { code: codeStr, active: true },
+      });
+
+      if (!existingCode) {
+        break;
+      }
+    }
+
+    let expiry = process.env.RECOVER_CODE_LIVE_TIME
+      ? parseInt(process.env.RECOVER_CODE_LIVE_TIME)
+      : 300;
+
+    await VerificationCode.create({
+      user_id: user.id,
+      code: codeStr,
+      expiry: expiry,
+      active: true,
+    });
+
+    await sendRecoverPasswordEmail(
+      email,
+      codeStr,
+      user.profile.username,
+      expiry
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Recovery code sent to email",
+    });
+  } catch (error) {
+    console.error("Password recovery error:", error);
+    res.status(500).json({ success: false, message: "Internal server error" });
+  }
+};
+
+export const VerifyCode = async (req: Request, res: Response) => {
+  const { code, user_id } = req.body;
+
+  if (!code) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Code is required" });
+  }
+  if (!user_id) {
+    return res
+      .status(400)
+      .json({ success: false, message: "user_id is required" });
+  }
+
+  try {
+    const record = await VerificationCode.findOne({
+      where: { code: code, active: true },
+      include: [{ model: User, as: "user" }],
+    });
+
+    if (!record) {
+      return res.status(404).json({ success: false, message: "Invalid code" });
+    }
+
+    if (record.user_id !== user_id) {
+      return res.status(403).json({
+        success: false,
+        message: "code doesn't correspond to logged user",
+      });
+    }
+
+    const currentTime = Math.floor(Date.now() / 1000);
+    const createdAt = Math.floor(new Date(record.created_at!).getTime() / 1000);
+    const expiresAt = createdAt + record.expiry;
+
+    if (currentTime > expiresAt) {
+      return res.status(400).json({
+        success: false,
+        message: "Code has expired",
+      });
+    }
+
+    await record.destroy();
+    res
+      .status(200)
+      .json({ success: true, message: "Code verified successfully" });
+  } catch (error) {
+    console.error("Code verification error:", error);
+    res.status(500).json({ success: false, message: "Internal server error" });
+  }
+};
+
+export const ChangePassword = async (req: Request, res: Response) => {
+  const { newPassword, user_id } = req.body;
+  if (!newPassword) {
+    return res
+      .status(400)
+      .json({ success: false, message: "newPassword is required" });
+  }
+  if (!user_id) {
+    return res
+      .status(400)
+      .json({ success: false, message: "user_id is required" });
+  }
+  try {
+    await admin.auth().updateUser(user_id, { password: newPassword });
+    res
+      .status(200)
+      .json({ success: true, message: "Password updated successfully" });
+  } catch (error: any) {
+    console.error("Password reset error:", error);
+    return res.status(400).json({
+      success: false,
+      message: error.code || "Failed to update password",
+    });
   }
 };

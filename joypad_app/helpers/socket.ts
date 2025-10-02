@@ -2,10 +2,10 @@ import { UserContext } from "@/contexts/userContext";
 import { useContext, useEffect, useState } from "react";
 import { io, Socket } from "socket.io-client";
 
-const API_URL = process.env.EXPO_PUBLIC_JOYPAD_API_HOST?.replace(
-  /\/api\/?$/,
-  ""
-);
+const API_URL =
+  process.env.EXPO_PUBLIC_MODE == "prod"
+    ? process.env.EXPO_PUBLIC_JOYPAD_API_HOST?.replace(/\/api\/?$/, "")
+    : process.env.EXPO_PUBLIC_JOYPAD_API_HOST_DEV?.replace(/\/api\/?$/, "");
 
 export const useSocket = (): Socket | null => {
   const { user } = useContext(UserContext);
@@ -19,7 +19,6 @@ export const useSocket = (): Socket | null => {
     if (socket) {
       return;
     }
-
 
     const newSocket = io(API_URL, {
       transports: ["websocket", "polling"],
@@ -36,7 +35,7 @@ export const useSocket = (): Socket | null => {
       console.log("Socket conectado!");
       console.log("Socket ID:", newSocket.id);
       console.log("Transport:", newSocket.io.engine.transport.name);
-      
+
       newSocket.emit("registerUserSocket", user.id);
     });
 

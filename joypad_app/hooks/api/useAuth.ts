@@ -36,17 +36,6 @@ export default function useAuth() {
   };
 
   const register = async (input: RegisterInput): Promise<RegisterSuccess> => {
-    // Demo Register, remove this later
-    if (input.email === "taken@") {
-      return {
-        token: "mock-token-registered-456",
-        user: {
-          id: "2",
-          email: input.email,
-        },
-      };
-    }
-
     try {
       const response = await axios.post<RegisterSuccess>(
         host + "/auth/register",

@@ -63,11 +63,11 @@ const PersonalInfoScreen = () => {
         });
 
         const payload = combine();
-        await register(payload);
+        // await register(payload);
 
         Keyboard.dismiss();
         clear();
-        router.replace("/auth/check-email");
+        router.replace("/auth/otp");
       } catch (error: any) {
         show(
           error?.message || "Unable to register. Please try again.",
@@ -211,10 +211,7 @@ const PersonalInfoScreen = () => {
 
           <form.Field
             name="phone"
-            validators={Validators.combine(
-              Validators.required("Phone"),
-              Validators.phone
-            )}
+            validators={Validators.combine(Validators.phone)}
           >
             {(field) => (
               <View style={styles.phoneContainer}>
@@ -277,7 +274,7 @@ const PersonalInfoScreen = () => {
                       const cleaned = text.replace(/\D/g, "");
                       field.handleChange(cleaned);
                     }}
-                    placeholder="Phone number"
+                    placeholder="Phone number (optional)"
                     placeholderTextColor={colors.tertiary}
                     keyboardType="phone-pad"
                     style={[styles.phoneTextInput, { color: colors.text }]}

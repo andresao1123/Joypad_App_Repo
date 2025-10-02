@@ -17,7 +17,7 @@ const OtpScreen = () => {
 
   const [otpCode, setOtpCode] = useState("");
 
-  const isOtpFilled = useMemo(() => otpCode.length >= 6, [otpCode]);
+  const isOtpFilled = useMemo(() => otpCode.length >= 4, [otpCode]);
 
   return (
     <KeyboardAwareScrollView
@@ -41,7 +41,7 @@ const OtpScreen = () => {
         Check your inbox
       </Text>
       <Text style={[styles.muted, { color: colors.tertiary }]}>
-        Enter the 6-digit code we sent to your email.
+        Enter the 4-digit code we sent to your email.
       </Text>
 
       <Divider icon="lock-closed" style={{ marginTop: 40 }} />
@@ -54,14 +54,14 @@ const OtpScreen = () => {
         >
           <View style={styles.otpContainer}>
             <OtpInput
-              numberOfDigits={6}
+              numberOfDigits={4}
               autoFocus
               focusColor={colors.primary}
               type="numeric"
               onTextChange={(text) => setOtpCode(text)}
               onFilled={(text) => setOtpCode(text)}
               theme={{
-                containerStyle: { gap: 8 },
+                containerStyle: { gap: 16 },
                 pinCodeContainerStyle: {
                   borderWidth: 1,
                   borderRadius: 14,
@@ -122,6 +122,7 @@ const styles = StyleSheet.create({
     maxWidth: 560,
     width: "100%",
     alignSelf: "center",
+    alignItems: "center",
   },
   title: {
     fontSize: 28,
@@ -140,6 +141,8 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   otpContainer: {
+    alignSelf: "center",
+    width: 252,
     marginTop: 6,
   },
   submit: {

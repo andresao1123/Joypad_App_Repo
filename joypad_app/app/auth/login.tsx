@@ -41,7 +41,7 @@ const LoginScreen = () => {
 
       if (!response.success) {
         show(
-          error?.message ?? "Invalid credentials. Please try again.",
+          response.error?.message ?? "Invalid credentials. Please try again.",
           "error"
         );
       }

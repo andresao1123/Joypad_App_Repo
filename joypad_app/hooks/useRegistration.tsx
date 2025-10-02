@@ -60,6 +60,7 @@ export function RegistrationProvider({
       phone: state.personalInfo?.phone,
       profilePhotoUri: state.personalInfo?.profilePhotoUri,
     };
+
     return combined;
   }, [state]);
 

@@ -135,3 +135,43 @@ export async function resetClientId() {
   await SecureStore.deleteItemAsync("clientId");
   clearTokenCache();
 }
+
+export async function requestPasswordReset(email: string) {
+  try {
+    const data = await authenticatedFetch("/forgot-password", {
+      method: "POST",
+      body: { email },
+    });
+
+    return data;
+  } catch (error) {
+    console.error("Password reset request failed:", error);
+
+    return {
+      success: false,
+      error: {
+        message: "Unable to send recovery code. Please try again.",
+      },
+    } as any;
+  }
+}
+
+export async function recoverPassword(password: string) {
+  try {
+    const data = await authenticatedFetch("/reset-password", {
+      method: "POST",
+      body: { password },
+    });
+
+    return data;
+  } catch (error) {
+    console.error("Password recover failed:", error);
+
+    return {
+      success: false,
+      error: {
+        message: "Unable to reset password. Please try again.",
+      },
+    } as any;
+  }
+}

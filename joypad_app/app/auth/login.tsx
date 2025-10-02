@@ -44,8 +44,6 @@ const LoginScreen = () => {
           response.error?.message ?? "Invalid credentials. Please try again.",
           "error"
         );
-
-        return;
       }
 
       Keyboard.dismiss();
@@ -64,7 +62,7 @@ const LoginScreen = () => {
   const passwordRef = useRef<TextInput | null>(null);
 
   const handleForgot = () => {
-    show("Password reset is coming soon", "info");
+    router.push("/auth/forgot-password");
   };
 
   return (

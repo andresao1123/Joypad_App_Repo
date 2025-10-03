@@ -1,15 +1,14 @@
 // import UserProfile from "@/components/profile/UserProfile"; // component to get data from API example can be change later
 import { UserContext } from "@/contexts/userContext";
-import { User } from "@/models/User";
+import { User } from "@/models/user";
 import { router } from "expo-router";
 import React, { useContext, useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Image,
   Pressable,
   StyleSheet,
   Text,
-  View,
+  View
 } from "react-native";
 
 export default function ProfileMenuScreen() {
@@ -28,12 +27,11 @@ export default function ProfileMenuScreen() {
     setTimeout(() => {
       const mock: User = {
         id: "123",
-        username: "haitrieu",
         email: "hai.trieu@example.com",
-        avatar:
-          "https://scontent.fyyz1-2.fna.fbcdn.net/v/t39.30808-6/504857578_3957244754605800_7288382967464746848_n.jpg?_nc_cat=108&ccb=1-7&_nc_sid=6ee11a&_nc_ohc=iUavsAEBCcsQ7kNvwGlMBwp&_nc_oc=AdnRRjb_hC3e55I6x7vP45ouh_Kiq_i88QGkKqY2NCjyjx84zikTOZTNrBgO7XQxaCSNpQ7HrpyRniFmJGt_vfys&_nc_zt=23&_nc_ht=scontent.fyyz1-2.fna&_nc_gid=McO8nUcBzxXr-41q94swfA&oh=00_Afa3h3UNtXk2pdPCEuLtDfSO5dX9_FQNlBNaB4WFQCjQLQ&oe=68D50159",
         created_at: new Date("2025-01-01T10:00:00"),
         updated_at: new Date("2025-02-01T10:00:00"),
+        verified: false,
+        profile_completed: false
       };
       setUser(mock);
       setLoading(false);
@@ -60,9 +58,7 @@ export default function ProfileMenuScreen() {
     <View style={styles.screen}>
       <View style={styles.left}>
         <Pressable
-          onPress={() => {
-            /*  */
-          }}
+          onPress={() => router.push("/profile/profileOverview")}
         >
           <Text style={styles.menuText}>Overview</Text>
         </Pressable>
@@ -103,17 +99,15 @@ export default function ProfileMenuScreen() {
       <View style={styles.right}>
         <View style={styles.action}>
           <View style={styles.circle}>
-            {user.avatar ? (
-              <Image source={{ uri: user.avatar }} style={styles.avatar} />
-            ) : (
+            {(
               <View style={[styles.avatar, styles.avatarPlaceholder]}>
                 <Text style={{ fontSize: 20, color: "white" }}>
-                  {user.username[0].toUpperCase()}
+                  {user.email[0].toUpperCase()}
                 </Text>
               </View>
             )}
           </View>
-          <Text style={styles.label}>{user.username}</Text>
+          <Text style={styles.label}>{user.email}</Text>
         </View>
 
         <View style={styles.action}>

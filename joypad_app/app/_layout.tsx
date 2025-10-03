@@ -26,6 +26,8 @@ export default function RootLayout() {
     // Async font loading only occurs in development.
     return null;
   }
+
+
   return (
     <SafeAreaProvider>
       <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>

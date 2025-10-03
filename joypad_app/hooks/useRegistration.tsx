@@ -55,10 +55,8 @@ export function RegistrationProvider({
     const combined: RegisterInput = {
       displayedName: state.accountInfo?.displayedName || "",
       email: state.accountInfo?.email || "",
-      password: state.accountInfo?.password || "",
       birthdate: state.personalInfo?.birthdate,
       phone: state.personalInfo?.phone,
-      profilePhotoUri: state.personalInfo?.profilePhotoUri,
     };
 
     return combined;

@@ -29,7 +29,7 @@ const LoginScreen = () => {
   const { show } = useToast();
   const insets = useSafeAreaInsets();
 
-  const { logIn } = useContext(UserContext);
+  const { logIn, setUser } = useContext(UserContext);
 
   const form = useForm({
     defaultValues: {
@@ -48,12 +48,22 @@ const LoginScreen = () => {
 
       Keyboard.dismiss();
 
-      if (response.user?.verified) {
-        router.replace("/(tabs)");
-      }
-
       if (response.user && !response.user?.verified) {
         router.replace("/auth/check-email");
+        return;
+      }
+
+      console.log("Profile completed:", response.user?.profile_completed);
+
+      if(response.user && !response.user?.profile_completed) {
+        console.log("Navigating to personal info");
+        router.replace("/auth/personal-info");
+        return;
+      }
+
+      if (response.user?.verified) {
+        router.replace("/(tabs)");
+        return;
       }
     },
   });

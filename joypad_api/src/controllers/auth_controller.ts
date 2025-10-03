@@ -294,10 +294,15 @@ export const VerifyCode = async (req: Request, res: Response) => {
       });
     }
 
+
+    const user = await User.findByPk(record.user_id, { include: [{ model: Profile, as: "profile" }] });
+
     await record.destroy();
+
+
     res
       .status(200)
-      .json({ success: true, message: "Code verified successfully" });
+      .json({ success: true, message: "Code verified successfully", user: user?.toJSON() });
   } catch (error) {
     console.error("Code verification error:", error);
     res.status(500).json({ success: false, message: "Internal server error" });

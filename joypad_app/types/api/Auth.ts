@@ -23,10 +23,10 @@ export type LoginError = {
 export type RegistrationAccountInput = {
   displayedName: string;
   email: string;
-  password: string;
 };
 
 export type RegistrationPersonalInfoInput = {
+  user_id: string;
   birthdate: string;
   phone: string;
   profilePhotoUri?: string;

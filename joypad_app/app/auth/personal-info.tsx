@@ -3,7 +3,9 @@ import Divider from "@/components/ui/Divider";
 import TextField from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { Validators } from "@/constants/Validators";
+import { UserContext } from "@/contexts/userContext";
 import useAuth from "@/hooks/api/useAuth";
+import { authenticatedFetch } from "@/hooks/joypad_api/client/auth";
 import useColors from "@/hooks/useColors";
 import useRegistration from "@/hooks/useRegistration";
 import { Ionicons } from "@expo/vector-icons";
@@ -11,7 +13,7 @@ import { useForm } from "@tanstack/react-form";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
-import React, { useMemo, useState } from "react";
+import React, { useContext, useMemo, useState } from "react";
 import {
   Keyboard,
   StyleSheet,
@@ -37,6 +39,8 @@ const PersonalInfoScreen = () => {
   const { register } = useAuth();
   const { setPersonalInfo, combine, clear } = useRegistration();
 
+  const { user, setUser } = useContext(UserContext);
+
   const [isDatePickerVisible, setDatePickerVisible] = useState(false);
   const [imagePicking, setImagePicking] = useState(false);
   const [countryCode, setCountryCode] = useState<CountryCode>("CA");
@@ -45,6 +49,7 @@ const PersonalInfoScreen = () => {
 
   const form = useForm({
     defaultValues: {
+      user_id: "",
       birthdate: "",
       phone: "",
       profilePhotoUri: "",
@@ -56,18 +61,40 @@ const PersonalInfoScreen = () => {
           ""
         )}`;
 
-        setPersonalInfo({
-          birthdate: value.birthdate,
-          phone: fullPhoneNumber,
-          profilePhotoUri: value.profilePhotoUri || undefined,
+        const formData = new FormData();
+
+        formData.append("user_id", user!.id);
+        formData.append("phone", value.phone!);
+        formData.append("birthday", value.birthdate!);
+
+        if (value.profilePhotoUri) {
+          const localUri = value.profilePhotoUri;
+          const filename = localUri!.split("/").pop()!;
+          const match = /\.(\w+)$/.exec(filename);
+          const type = match ? `image/${match[1]}` : `image`;
+
+          formData.append("profile_picture", {
+            uri: localUri,
+            name: filename,
+            type,
+          } as unknown as Blob);
+        }
+
+        const response = await authenticatedFetch("/user/complete-profile", {
+          method: "PUT",
+          body: formData,
         });
 
-        const payload = combine();
-        // await register(payload);
+        if (!response.success) {
+          return;
+        }
+
+        setUser(response.user);
 
         Keyboard.dismiss();
         clear();
-        router.replace("/auth/otp");
+        router.replace("/(tabs)");
+        return;
       } catch (error: any) {
         show(
           error?.message || "Unable to register. Please try again.",
@@ -128,7 +155,7 @@ const PersonalInfoScreen = () => {
       }
 
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ["images"],
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.9,

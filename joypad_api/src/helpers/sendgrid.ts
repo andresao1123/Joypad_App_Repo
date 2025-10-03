@@ -1,5 +1,4 @@
 import sgMail from "@sendgrid/mail";
-import { User } from "../models/user";
 
 sgMail.setApiKey(process.env.SENDGRID_API_KEY!);
 

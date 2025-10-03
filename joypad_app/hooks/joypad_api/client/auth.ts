@@ -57,7 +57,6 @@ export async function fetchToken() {
       body: JSON.stringify({ clientId }),
     });
 
-
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}: ${response.statusText}`);
     }
@@ -94,21 +93,28 @@ export async function authenticatedFetch(
   url: string,
   options: Omit<RequestInit, "body"> & { body?: any } = {}
 ) {
-
   const token = await fetchToken();
+
+  let body: any = undefined;
+  const headers = new Headers(options.headers);
+  headers.set("Authorization", `Bearer ${token}`);
+
+  if (options.body && options.method?.toUpperCase() !== "GET") {
+    if (options.body instanceof FormData) {
+      // caso con archivo → no stringify ni Content-Type
+      body = options.body;
+    } else {
+      // caso sin archivo → JSON
+      body = JSON.stringify(options.body);
+      headers.set("Content-Type", "application/json");
+    }
+  }
 
   const authenticatedOptions: RequestInit = {
     ...options,
-    method: options.method || "GET", // default to GET
-    headers: {
-      ...options.headers,
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body:
-      options.body && options.method?.toUpperCase() !== "GET"
-        ? JSON.stringify(options.body)
-        : undefined,
+    method: options.method || "GET",
+    headers,
+    body,
   };
 
   const response = await fetch(host + url, authenticatedOptions);

@@ -50,6 +50,7 @@ const OtpScreen = () => {
       //TODO handle phone verification
     }
   }
+  
 
   return (
     <KeyboardAwareScrollView

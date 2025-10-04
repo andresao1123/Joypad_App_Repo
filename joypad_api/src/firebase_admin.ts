@@ -4,17 +4,17 @@ dotenv.config();
 
 // Initialize only once
 if (!admin.apps.length) {
-
-  console.log("Initializing Firebase Admin SDK:", process.env.FIREBASE_PRIVATE_KEY!);
-
+  const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");
+  console.log("Private key first 50 chars:", privateKey?.substring(0, 50));
 
   admin.initializeApp({
     credential: admin.credential.cert({
       projectId: process.env.FIREBASE_PROJECT_ID!,
       clientEmail: process.env.FIREBASE_CLIENT_EMAIL!,
-      privateKey: process.env.FIREBASE_PRIVATE_KEY!,
+      privateKey: privateKey!,
     }),
   });
+
 }
 
 async function checkFirebaseConnection() {

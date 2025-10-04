@@ -96,34 +96,48 @@ export async function authenticatedFetch(
   const token = await fetchToken();
 
   let body: any = undefined;
-  const headers = new Headers(options.headers);
-  headers.set("Authorization", `Bearer ${token}`);
+  const headersObj: Record<string, string> = {};
+
+  if (options.headers) {
+    if (options.headers instanceof Headers) {
+      options.headers.forEach((value, key) => {
+        headersObj[key] = value;
+      });
+    } else if (Array.isArray(options.headers)) {
+      options.headers.forEach(([key, value]) => {
+        headersObj[key] = value;
+      });
+    } else {
+      // ya es un objeto plano
+      Object.assign(headersObj, options.headers);
+    }
+  }
+
+  // Authorization si aplica
+  if (token) headersObj["Authorization"] = `Bearer ${token}`;
 
   if (options.body && options.method?.toUpperCase() !== "GET") {
-  if (options.body instanceof FormData) {
-    // archivo → dejar Content-Type automático
-    body = options.body;
-  } else if (typeof options.body === "object") {
-    // JSON
-    body = JSON.stringify(options.body);
-    if (!headers.has("Content-Type")) {
-      headers.set("Content-Type", "application/json");
+    if (options.body instanceof FormData) {
+      // FormData → no tocar Content-Type
+      body = options.body;
+    } else if (typeof options.body === "object") {
+      // JSON → stringify y Content-Type
+      body = JSON.stringify(options.body);
+      headersObj["Content-Type"] = "application/json";
+    } else {
+      body = options.body as BodyInit;
     }
-  } else {
-    // caso raro: string u otro
-    body = options.body as BodyInit;
   }
-}
 
-
-
-
+  // Request final
   const authenticatedOptions: RequestInit = {
     ...options,
     method: options.method || "GET",
-    headers,
+    headers: headersObj,
     body,
   };
+
+  console.log(host + url, authenticatedOptions);
 
   const response = await fetch(host + url, authenticatedOptions);
 

@@ -137,7 +137,6 @@ export async function authenticatedFetch(
     body,
   };
 
-  console.log(host + url, authenticatedOptions);
 
   const response = await fetch(host + url, authenticatedOptions);
 

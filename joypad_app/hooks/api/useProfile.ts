@@ -15,7 +15,15 @@ export function useProfile(){
   const [loading, setLoading] = useState(!init);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [profileImgUrl, setProfileImgUrl] = useState("");
+
+    const profileImgUrl =
+      typeof profile?.profile_photo === "string" &&
+      profile?.profile_photo.trim() !== "" &&
+      profile?.profile_photo !== "null" &&
+      profile?.profile_photo !== "undefined"
+        ? profile?.profile_photo
+        : undefined;
+  
 
   const refresh = useCallback(async () => {
     setLoading(true);

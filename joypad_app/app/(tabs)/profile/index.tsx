@@ -13,7 +13,7 @@ import {
 } from "react-native";
 
 export default function ProfileMenuScreen() {
-  const { profile, loading, imageUrl  } = useProfile();
+  const { user, loading, imageUrl  } = useProfile();
   const { logOut } = useContext(UserContext);
 
   const handleLogoutPress = async () => {
@@ -29,7 +29,7 @@ export default function ProfileMenuScreen() {
     );
   }
 
-  if (!profile) {
+  if (!user) {
     return (
       <View style={styles.center}>
         <Text>No user found</Text>
@@ -89,12 +89,12 @@ export default function ProfileMenuScreen() {
             (
               <View style={[styles.avatar, styles.avatarPlaceholder]}>
                 <Text style={{ fontSize: 20, color: "white" }}>
-                  {profile.username[0].toUpperCase()}
+                  {user?.profile?.username[0].toUpperCase()}
                 </Text>
               </View>
             )}
           </View>
-          <Text style={styles.label}>{profile.username}</Text>
+          <Text style={styles.label}>{user?.profile?.username}</Text>
         </View>
 
         <View style={styles.action}>

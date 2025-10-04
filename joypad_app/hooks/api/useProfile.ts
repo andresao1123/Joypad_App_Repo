@@ -1,18 +1,18 @@
 import { UserContext } from "@/contexts/userContext";
-import { Profile, UpdateProfile } from "@/types/api/Profile";
+import { UpdateProfile } from "@/types/api/Profile";
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { GetMyProfileImg, updateProfile } from "../joypad_api/client/profile";
 
 export function useProfile(){
   const { user, setUser } = useContext(UserContext);
 
-  //get the user if there are available -> no need to call API
-  const init = useMemo<Profile | null>(() => {
-    return (user as any)?.profile ?? null;
-  }, [user]);
+  //check if profile available or not
+  const hasInit = useMemo(() => Boolean(user?.profile), [user?.profile]);
 
-  const [profile, setProfile] = useState<Profile | null>(init);
-  const [loading, setLoading] = useState(!init);
+
+  // const [profile, setProfile] = useState<Profile | null>(hasInit);
+
+  const [loading, setLoading] = useState(!hasInit);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
@@ -20,7 +20,7 @@ export function useProfile(){
     useEffect(() => {
       (async () => {
         //validate filename 
-        const filename = profile?.profile_photo;
+        const filename = user?.profile?.profile_photo;
         if(!filename) {
           setImageUrl(null)
           return;
@@ -41,10 +41,24 @@ export function useProfile(){
           setImageUrl(null);
         }
       })(); //this expression allow using await inside (async IIFE) -> function is declared amd use immediately | (async IIFE)
-    }, [profile?.profile_photo]);
+    }, [user?.profile?.profile_photo]);
 
   const refresh = useCallback(() => {
-    setProfile((user as any)?.profile ?? null);
+    const filename = user?.profile?.profile_photo;
+    if (!filename) {
+      setImageUrl(null);
+      return user?.profile ?? null;
+    }
+    (async () => {
+      try {
+        const resp = await GetMyProfileImg(filename);
+        setImageUrl(typeof resp === "string" ? resp : null);
+      } catch (err) {
+        console.error("Get profile image error:", err);
+        setImageUrl(null);
+      }
+    })();
+    return user?.profile ?? null;
   }, [user]);
 
   const save = useCallback(async (input: UpdateProfile) => {
@@ -52,7 +66,7 @@ export function useProfile(){
     setError(null);
     try {
       const data = await updateProfile(input);
-      setProfile(data);
+      //setProfile(data);
       if (user) {
         const next: any = { ...user, profile: data };
          setUser(next);
@@ -65,5 +79,6 @@ export function useProfile(){
       setSaving(false);
     }
   }, [setUser, user]);
-  return { profile, loading, error, refresh, save, saving, imageUrl };
+
+  return { loading, error, refresh, save, saving, imageUrl, user };
 }

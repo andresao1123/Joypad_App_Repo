@@ -4,11 +4,13 @@ import { router } from "expo-router";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 export default function ProfileOverview(){
-  const { profile, loading, error, refresh, imageUrl } = useProfile();
+    const { loading, error, imageUrl, user, refresh, save, } = useProfile();
+
     if(loading){
         return (
             <View style={styles.center}>
                 <ActivityIndicator/>
+                <Text style={{ color: "#fff", marginTop: 8 }}>Loading…</Text>
             </View>
         );
     }
@@ -27,11 +29,12 @@ export default function ProfileOverview(){
         );
     }
 
-    if(!profile){
+    if(!user){
         return(
             <View style={styles.container}>
                 <Text>No profile</Text>
-                <Pressable onPress={refresh} style={styles.btnOption}>
+                <Pressable style={styles.btnOption}
+                           onPress={refresh}>
                     <Text style={styles.text}>Refresh</Text>
                 </Pressable>
             </View>
@@ -39,7 +42,9 @@ export default function ProfileOverview(){
     }
     
     return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView 
+      style={{ flex: 1, backgroundColor: "#000" }}
+      contentContainerStyle={styles.container}>
       <View style={styles.header}>
         <View style={styles.avatarCircle}>
           {imageUrl ? (
@@ -47,21 +52,21 @@ export default function ProfileOverview(){
           ) : (
             <View style={[styles.avatar, styles.avatarPlaceholder]}>
               <Text style={styles.avatarInitials}>
-                {profile.username?.[0]?.toUpperCase() ?? "U"}
+                {user.profile?.username?.[0]?.toUpperCase() ?? "U"}
               </Text>
             </View>
           )}
         </View>
         <View style={styles.headerInfo}>
-          <Text style={styles.title}>{profile.username}</Text>
-          <Text style={styles.muted}>{profile.email}</Text>
+          <Text style={styles.title}>{user.profile?.username}</Text>
+          <Text style={styles.muted}>{user.email}</Text>
         </View>
       </View>
 
       <View style={styles.profileContainer}>
-        <Text style={styles.profileText}>User ID: <Text style={styles.bold}>{profile.id}</Text></Text>
-        <Text style={styles.profileText}>Sex: <Text style={styles.bold}>{profile.sex ?? "N/A"}</Text></Text>
-        <Text style={styles.profileText}>Birthday: <Text style={styles.bold}>{formatBirthday(profile.birthday)}</Text></Text>
+        <Text style={styles.profileText}>User ID: <Text style={styles.bold}>{user.profile?.id}</Text></Text>
+        <Text style={styles.profileText}>Sex: <Text style={styles.bold}>{user.profile?.sex ?? "N/A"}</Text></Text>
+        <Text style={styles.profileText}>Birthday: <Text style={styles.bold}>{formatBirthday(user?.profile?.birthday)}</Text></Text>
       </View>
 
       <View style={styles.row}>
@@ -70,7 +75,7 @@ export default function ProfileOverview(){
             style={styles.btnPrimary}>
             <Text style={styles.btnPrimaryText}>Edit Profile</Text>
         </Pressable>
-        <Pressable style={styles.btnOption} onPress={refresh}><Text style={styles.btnText}>Reload</Text></Pressable>
+        <Pressable style={styles.btnOption} onPress={refresh} ><Text style={styles.btnText}>Reload</Text></Pressable>
       </View>
 
       {/* The recommend game, and more information */}

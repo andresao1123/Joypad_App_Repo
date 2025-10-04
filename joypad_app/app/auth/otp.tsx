@@ -1,5 +1,6 @@
 import Button from "@/components/ui/Button";
 import Divider from "@/components/ui/Divider";
+import { useToast } from "@/components/ui/Toast";
 import { authenticatedFetch } from "@/hooks/joypad_api/client/auth";
 import useColors from "@/hooks/useColors";
 import { Ionicons } from "@expo/vector-icons";
@@ -16,6 +17,7 @@ const OtpScreen = () => {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { show } = useToast();
 
   const { userEmail, verificationType = "email" } = useLocalSearchParams<{
     userEmail: string;
@@ -23,14 +25,15 @@ const OtpScreen = () => {
   }>();
 
   const [otpCode, setOtpCode] = useState("");
+  const [hasOtpError, setHasOtpError] = useState(false);
 
   const isOtpFilled = useMemo(() => otpCode.length >= 4, [otpCode]);
 
   const verifyOtpCode = async () => {
     if (!isOtpFilled) return;
 
-    if (verificationType == "email") {
-      const res = await authenticatedFetch(
+    if (verificationType === "email") {
+      const response = await authenticatedFetch(
         "/auth/verify-recover-password-code",
         {
           method: "POST",
@@ -38,20 +41,54 @@ const OtpScreen = () => {
         }
       );
 
-      if (!res.success) {
-        console.log("OTP verification failed:", res.message);
+      if (!response.success) {
+        setHasOtpError(true);
+        const toastMessage = response.message ?? "Invalid verification code";
+        show(toastMessage, "error");
         return;
       }
 
       router.replace({
         pathname: "/auth/reset-password",
-        params: { user_id: res.user_id },
+        params: { user_id: response.user_id },
       });
       return;
     } else {
       //TODO handle phone verification
     }
   };
+
+  const otpTheme = useMemo(() => {
+    const baseTheme = {
+      containerStyle: { gap: 16 },
+      pinCodeContainerStyle: {
+        borderWidth: 1,
+        borderRadius: 14,
+        borderColor: colors.tertiary,
+        backgroundColor: colors.background,
+      },
+      focusedPinCodeContainerStyle: {
+        borderColor: colors.primary,
+      },
+      filledPinCodeContainerStyle: {
+        borderColor: colors.primary,
+      },
+      pinCodeTextStyle: { color: colors.text, fontSize: 18 },
+      placeholderTextStyle: { color: colors.tertiary },
+      focusStickStyle: { backgroundColor: colors.primary },
+    } as const;
+
+    if (hasOtpError) {
+      (baseTheme.pinCodeContainerStyle as any).borderColor = colors.error;
+      (baseTheme.focusedPinCodeContainerStyle as any).borderColor =
+        colors.error;
+      (baseTheme.filledPinCodeContainerStyle as any).borderColor = colors.error;
+      (baseTheme.placeholderTextStyle as any).color = colors.error;
+      (baseTheme.focusStickStyle as any).backgroundColor = colors.error;
+    }
+
+    return baseTheme as unknown as any;
+  }, [colors, hasOtpError]);
 
   return (
     <KeyboardAwareScrollView
@@ -77,7 +114,7 @@ const OtpScreen = () => {
       <View style={styles.logoContainer}>
         <Image
           source={
-            verificationType == "email"
+            verificationType === "email"
               ? require("@/assets/images/mail.png")
               : require("@/assets/images/mail.png")
           } //TODO change icon for phone
@@ -86,12 +123,12 @@ const OtpScreen = () => {
       </View>
 
       <Text style={[styles.title, { color: colors.text }]}>
-        {verificationType == "email"
+        {verificationType === "email"
           ? "Verify your email"
           : "Verify your phone number"}
       </Text>
       <Text style={[styles.muted, { color: colors.tertiary }]}>
-        {verificationType == "email"
+        {verificationType === "email"
           ? "Enter the 4-digit code sent to your email address."
           : "Enter the 4-digit code sent to your phone number."}
       </Text>
@@ -110,26 +147,15 @@ const OtpScreen = () => {
               autoFocus
               focusColor={colors.primary}
               type="numeric"
-              onTextChange={(text) => setOtpCode(text)}
-              onFilled={(text) => setOtpCode(text)}
-              theme={{
-                containerStyle: { gap: 16 },
-                pinCodeContainerStyle: {
-                  borderWidth: 1,
-                  borderRadius: 14,
-                  borderColor: colors.tertiary,
-                  backgroundColor: colors.background,
-                },
-                focusedPinCodeContainerStyle: {
-                  borderColor: colors.primary,
-                },
-                filledPinCodeContainerStyle: {
-                  borderColor: colors.primary,
-                },
-                pinCodeTextStyle: { color: colors.text, fontSize: 18 },
-                placeholderTextStyle: { color: colors.tertiary },
-                focusStickStyle: { backgroundColor: colors.primary },
+              onTextChange={(text) => {
+                setOtpCode(text);
+                if (hasOtpError) setHasOtpError(false);
               }}
+              onFilled={(text) => {
+                setOtpCode(text);
+                if (hasOtpError) setHasOtpError(false);
+              }}
+              theme={otpTheme}
             />
           </View>
 

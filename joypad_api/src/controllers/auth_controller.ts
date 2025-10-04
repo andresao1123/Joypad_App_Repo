@@ -106,7 +106,7 @@ export const verifyEmail = async (req: Request, res: Response) => {
     await admin.auth().updateUser(uidStr as string, { emailVerified: true });
 
     const user = await User.findByPk(uidStr as string, {
-      include: [{ model: Profile }],
+      include: [{ model: Profile, as: "profile" }],
     });
     if (!user) return res.status(404).json({ message: "User not found" });
 

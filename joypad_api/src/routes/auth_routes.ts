@@ -7,6 +7,6 @@ export const authRoutes = Router();
 authRoutes.post("/register",authenticateToken,registerUser);
 authRoutes.post("/login",authenticateToken,login)
 authRoutes.get("/verify-email",verifyEmail)
-authRoutes.get("/forgot-password",authenticateToken,requestRecoverPassword)
-authRoutes.post("/verify-password",authenticateToken,VerifyCode)
+authRoutes.post("/forgot-password",authenticateToken,requestRecoverPassword)
+authRoutes.post("/verify-recover-password-code",authenticateToken,VerifyCode)
 authRoutes.post("/change-password",authenticateToken,ChangePassword)

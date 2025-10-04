@@ -306,6 +306,10 @@ export const VerifyCode = async (req: Request, res: Response) => {
 
     const user = await User.findByPk(record.user_id, { include: [{ model: Profile, as: "profile" }] });
 
+    await record.update({ active: false });
+
+    await record.save();
+
     await record.destroy();
 
 

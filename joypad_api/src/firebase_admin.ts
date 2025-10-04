@@ -5,7 +5,6 @@ dotenv.config();
 // Initialize only once
 if (!admin.apps.length) {
   const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");
-  console.log("Private key first 50 chars:", privateKey?.substring(0, 50));
 
   admin.initializeApp({
     credential: admin.credential.cert({

@@ -3,6 +3,7 @@ import { User } from "./user";
 export interface Profile {
   id: number;
   user_id: string;
+  phone: string;
   username: string;
   birthday: Date;
   sex: string;

@@ -1,8 +1,10 @@
 // import UserProfile from "@/components/profile/UserProfile"; // component to get data from API example can be change later
 import { UserContext } from "@/contexts/userContext";
 import { useProfile } from "@/hooks/api/useProfile";
+import { Feather, Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useContext } from "react";
+
 import {
   ActivityIndicator,
   Image,
@@ -99,7 +101,7 @@ export default function ProfileMenuScreen() {
 
         <View style={styles.action}>
           <View style={styles.circle}>
-            <Text style={styles.icon}>＋</Text>
+            <Feather name="plus" size={24} color="#fff" />
           </View>
           <Text style={styles.label}>Add</Text>
         </View>
@@ -109,7 +111,7 @@ export default function ProfileMenuScreen() {
           onPress={() => router.push("/profile/notification")}
         >
           <View style={styles.circle}>
-            <Text style={styles.icon}>🔔</Text>
+            <Ionicons name="notifications-outline" size={24} color="#fff" />
           </View>
           <Text style={styles.label}>Notifications</Text>
         </Pressable>
@@ -119,21 +121,21 @@ export default function ProfileMenuScreen() {
           onPress={() => router.push("/profile/updateProfile")}
         >
           <View style={styles.circle}>
-            <Text style={styles.icon}>⚙️</Text>
+            <Feather name="edit-3" size={20} color="#ffffffff" />
           </View>
-          <Text style={styles.label}>Setting</Text>
+          <Text style={styles.label}>Edit Profile</Text>
         </Pressable>
 
         <View style={styles.action}>
           <View style={styles.circle}>
-            <Text style={styles.icon}>💬</Text>
+            <MaterialIcons name="feedback" size={24} color="#fff" />
           </View>
           <Text style={styles.label}>Feedback</Text>
         </View>
 
         <Pressable style={styles.action} onPress={handleLogoutPress}>
           <View style={styles.circle}>
-            <Text style={styles.icon}>⎋</Text>
+            <Feather name="log-out" size={24} color="#EF4444" />
           </View>
           <Text style={styles.label}>Log out</Text>
         </Pressable>
@@ -169,13 +171,12 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: "#111",
+    backgroundColor: "#2d2c2cff",
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
   },
 
-  icon: { color: "white", fontSize: 20, fontWeight: "700" },
   label: { fontSize: 12, color: "#777" },
 
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
@@ -186,4 +187,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+   
 });

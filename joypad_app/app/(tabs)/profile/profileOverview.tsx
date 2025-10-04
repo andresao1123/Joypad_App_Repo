@@ -1,5 +1,6 @@
 import { formatBirthday } from "@/helpers/format";
 import { useProfile } from "@/hooks/api/useProfile";
+import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -64,9 +65,26 @@ export default function ProfileOverview(){
       </View>
 
       <View style={styles.profileContainer}>
-        <Text style={styles.profileText}>User ID: <Text style={styles.bold}>{user.profile?.id}</Text></Text>
-        <Text style={styles.profileText}>Sex: <Text style={styles.bold}>{user.profile?.sex ?? "N/A"}</Text></Text>
+        <Text style={styles.profileText}>Phone Number: <Text style={styles.bold}>{user?.profile?.phone}</Text></Text>
         <Text style={styles.profileText}>Birthday: <Text style={styles.bold}>{formatBirthday(user?.profile?.birthday)}</Text></Text>
+        <View style={styles.statusRow}>
+          <Text style={styles.profileText}>Profile status:</Text>
+          {user?.profile_completed ? (
+            <Feather name="check-circle" size={20} color="#10B981" />
+          ) : (
+            <Feather name="x-circle" size={20} color="#EF4444" />
+          )}
+        </View>
+
+        <View style={styles.statusRow}>
+          <Text style={styles.profileText}>Verify Status:</Text>
+          {user?.verified ? (
+            <Feather name="check-circle" size={20} color="#10B981" />
+          ) : (
+            <Feather name="x-circle" size={20} color="#EF4444" />
+          )}
+        </View>
+
       </View>
 
       <View style={styles.row}>
@@ -75,7 +93,7 @@ export default function ProfileOverview(){
             style={styles.btnPrimary}>
             <Text style={styles.btnPrimaryText}>Edit Profile</Text>
         </Pressable>
-        <Pressable style={styles.btnOption} onPress={refresh} ><Text style={styles.btnText}>Reload</Text></Pressable>
+        <Pressable style={styles.btnOption} onPress={refresh} ><Feather name="refresh-cw" size={18} color="#E5E7EB" /></Pressable>
       </View>
 
       {/* The recommend game, and more information */}
@@ -189,4 +207,11 @@ const styles = StyleSheet.create({
   btnText: {
     color: "#E5E7EB",
   },
+
+  statusRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+
 });

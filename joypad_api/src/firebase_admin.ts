@@ -17,4 +17,16 @@ if (!admin.apps.length) {
   });
 }
 
+async function checkFirebaseConnection() {
+  try {
+    // Intentar listar los primeros 1 usuarios como prueba
+    const listUsersResult = await admin.auth().listUsers(1);
+    console.log("Firebase Admin SDK conected successfully.");
+  } catch (error) {
+    console.error("Error conecting to Firebase Admin SDK:", error);
+  }
+}
+
+checkFirebaseConnection();
+
 export default admin;

@@ -96,26 +96,47 @@ export async function authenticatedFetch(
   const token = await fetchToken();
 
   let body: any = undefined;
-  const headers = new Headers(options.headers);
-  headers.set("Authorization", `Bearer ${token}`);
+  const headersObj: Record<string, string> = {};
 
-  if (options.body && options.method?.toUpperCase() !== "GET") {
-    if (options.body instanceof FormData) {
-      // caso con archivo → no stringify ni Content-Type
-      body = options.body;
+  if (options.headers) {
+    if (options.headers instanceof Headers) {
+      options.headers.forEach((value, key) => {
+        headersObj[key] = value;
+      });
+    } else if (Array.isArray(options.headers)) {
+      options.headers.forEach(([key, value]) => {
+        headersObj[key] = value;
+      });
     } else {
-      // caso sin archivo → JSON
-      body = JSON.stringify(options.body);
-      headers.set("Content-Type", "application/json");
+      // ya es un objeto plano
+      Object.assign(headersObj, options.headers);
     }
   }
 
+  // Authorization si aplica
+  if (token) headersObj["Authorization"] = `Bearer ${token}`;
+
+  if (options.body && options.method?.toUpperCase() !== "GET") {
+    if (options.body instanceof FormData) {
+      // FormData → no tocar Content-Type
+      body = options.body;
+    } else if (typeof options.body === "object") {
+      // JSON → stringify y Content-Type
+      body = JSON.stringify(options.body);
+      headersObj["Content-Type"] = "application/json";
+    } else {
+      body = options.body as BodyInit;
+    }
+  }
+
+  // Request final
   const authenticatedOptions: RequestInit = {
     ...options,
     method: options.method || "GET",
-    headers,
+    headers: headersObj,
     body,
   };
+
 
   const response = await fetch(host + url, authenticatedOptions);
 

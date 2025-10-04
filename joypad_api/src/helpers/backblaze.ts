@@ -60,12 +60,15 @@ export async function getSignedUrl(
   fileName: string,
   validSeconds = 3600
 ): Promise<string> {
-  await b2.authorize();
+  const authResponse = await b2.authorize();
   const { data } = await b2.getDownloadAuthorization({
     bucketId: process.env.B2_BUCKET_ID!,
     fileNamePrefix: fileName,
     validDurationInSeconds: validSeconds,
   });
 
-  return `${process.env.B2_DOWNLOAD_URL}/file/${process.env.B2_BUCKET_NAME}/${fileName}?Authorization=${data.authorizationToken}`;
+  const downloadUrl = authResponse.data.downloadUrl;
+
+  return `${downloadUrl}/file/${process.env.B2_BUCKET_NAME}/${encodeURIComponent(fileName)}?Authorization=${data.authorizationToken}`;
+
 }

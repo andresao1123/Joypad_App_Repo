@@ -19,7 +19,7 @@ export default function Index() {
     return <Redirect href="/auth/check-email" />;
   }
 
-   if (user && !user.profile_completed) {
+  if (user && !user.profile_completed) {
     return <Redirect href="/auth/personal-info" />;
   }
 

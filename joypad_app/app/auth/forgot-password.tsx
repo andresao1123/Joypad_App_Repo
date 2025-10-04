@@ -5,11 +5,19 @@ import { useToast } from "@/components/ui/Toast";
 import { Validators } from "@/constants/Validators";
 import { authenticatedFetch } from "@/hooks/joypad_api/client/auth";
 import useColors from "@/hooks/useColors";
+import { Ionicons } from "@expo/vector-icons";
 import { useForm } from "@tanstack/react-form";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import React, { useRef } from "react";
-import { Keyboard, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  Keyboard,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -44,7 +52,7 @@ const ForgotPasswordScreen = () => {
 
       router.replace({
         pathname: "/auth/otp",
-        params: { userEmail: value.email,verificationType: otpType },
+        params: { userEmail: value.email, verificationType: otpType },
       });
       return;
     },
@@ -63,6 +71,16 @@ const ForgotPasswordScreen = () => {
       bounces={false}
       showsVerticalScrollIndicator={false}
     >
+      <TouchableOpacity
+        onPress={() => router.replace("/auth/login")}
+        accessibilityRole="button"
+        accessibilityLabel="Go back to login"
+        style={[styles.backButton, { top: insets.top + 12 }]}
+        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+      >
+        <Ionicons name="chevron-back" size={20} color={colors.text} />
+      </TouchableOpacity>
+
       <View style={styles.logoContainer}>
         <Image
           source={require("@/assets/images/lock.png")}
@@ -172,5 +190,15 @@ const styles = StyleSheet.create({
   },
   submit: {
     marginTop: 72,
+  },
+  backButton: {
+    position: "absolute",
+    left: 16,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 1,
   },
 });

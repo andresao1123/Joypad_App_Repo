@@ -122,7 +122,7 @@ export const getImageUrl = async (req: Request, res: Response) => {
       .json({ success: false, message: "filename is required" });
   }
   try {
-    const imageUrl = getSignedUrl(filename);
+    const imageUrl = await getSignedUrl(filename);
     return res.json({ success: true, imageUrl });
   } catch (error) {
     console.error("Error getting image URL:", error);

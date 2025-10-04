@@ -1,9 +1,10 @@
 import Button from "@/components/ui/Button";
 import Divider from "@/components/ui/Divider";
+import LinkText from "@/components/ui/LinkText";
 import TextField from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { Validators } from "@/constants/Validators";
-import { authenticatedFetch, recoverPassword } from "@/hooks/joypad_api/client/auth";
+import { authenticatedFetch } from "@/hooks/joypad_api/client/auth";
 import useColors from "@/hooks/useColors";
 import { Ionicons } from "@expo/vector-icons";
 import { useForm } from "@tanstack/react-form";
@@ -28,10 +29,9 @@ const ResetPasswordScreen = () => {
   const { show } = useToast();
   const insets = useSafeAreaInsets();
 
-  const {user_id} = useLocalSearchParams<{
-      user_id: string;
-    }>(); 
-
+  const { user_id } = useLocalSearchParams<{
+    user_id: string;
+  }>();
 
   const form = useForm({
     defaultValues: {
@@ -40,16 +40,15 @@ const ResetPasswordScreen = () => {
     },
     onSubmit: async ({ value }) => {
       try {
-        
         const res = await authenticatedFetch("/auth/change-password", {
           method: "POST",
           body: {
             newPassword: value.newPassword,
-            user_id: user_id
+            user_id: user_id,
           },
         });
 
-        if(!res.success) {
+        if (!res.success) {
           show("Unable to reset password. Please try again", "error");
           return;
         }
@@ -199,6 +198,15 @@ const ResetPasswordScreen = () => {
               />
             )}
           </form.Subscribe>
+
+          <View style={styles.linksRow}>
+            <Text style={[styles.muted, { color: colors.tertiary }]}>
+              Remembered your password?
+            </Text>
+            <LinkText onPress={() => router.replace("/auth/login")}>
+              Go to login
+            </LinkText>
+          </View>
         </Animated.View>
       </View>
     </KeyboardAwareScrollView>
@@ -260,5 +268,12 @@ const styles = StyleSheet.create({
     padding: 4,
     justifyContent: "center",
     alignItems: "center",
+  },
+  linksRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    marginTop: 10,
   },
 });

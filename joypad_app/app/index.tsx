@@ -23,5 +23,5 @@ export default function Index() {
     return <Redirect href="/auth/personal-info" />;
   }
 
-  return <Redirect href="/auth/personal-info" />;
+  return <Redirect href="/auth/login" />;
 }

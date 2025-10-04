@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 
-export function loadPrivateKey(): Buffer {
+export function loadPrivateKey(): string | Buffer {
   const locations = [
     path.join(__dirname, "../keys/private.pem"),
     "/etc/secrets/private.pem",
@@ -9,13 +9,14 @@ export function loadPrivateKey(): Buffer {
 
   for (const loc of locations) {
     try {
-      return fs.readFileSync(loc);
+      return fs.readFileSync(loc, "utf8"); // <--- leer como string
     } catch {}
   }
 
   if (process.env.JOYPAD_PRIVATE_KEY) {
+    // Reemplaza las secuencias de escape \n con saltos de línea reales
     const fixedKey = process.env.JOYPAD_PRIVATE_KEY.replace(/\\n/g, "\n");
-    return Buffer.from(fixedKey, "utf-8");
+    return fixedKey; // <--- devolver string, no Buffer
   }
 
   throw new Error("Private key not found");

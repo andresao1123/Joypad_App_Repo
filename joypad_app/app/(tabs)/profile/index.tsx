@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import React, { useContext } from "react";
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -12,16 +13,8 @@ import {
 } from "react-native";
 
 export default function ProfileMenuScreen() {
-  const { profile, loading, error, refresh } = useProfile();
+  const { profile, loading, imageUrl  } = useProfile();
   const { logOut } = useContext(UserContext);
-
-  const profileImgUrl =
-    typeof profile?.profile_photo === "string" &&
-    profile?.profile_photo.trim() !== "" &&
-    profile?.profile_photo !== "null" &&
-    profile?.profile_photo !== "undefined"
-      ? profile?.profile_photo
-      : undefined;
 
   const handleLogoutPress = async () => {
     await logOut();
@@ -36,20 +29,6 @@ export default function ProfileMenuScreen() {
     );
   }
 
-  // else if(error){
-  //   return(
-  //       <View style={styles.container}>
-  //           <Text style={styles.error}>{error}</Text>
-  //           <Pressable 
-  //               onPress={refresh}
-  //               style={styles.btnOption}
-  //               >
-  //               <Text style={styles.text}>Refresh</Text>
-  //           </Pressable>
-  //       </View>
-  //   );
-  // }
-
   if (!profile) {
     return (
       <View style={styles.center}>
@@ -57,6 +36,7 @@ export default function ProfileMenuScreen() {
       </View>
     );
   }
+
 
   return (
     <View style={styles.screen}>
@@ -103,7 +83,10 @@ export default function ProfileMenuScreen() {
       <View style={styles.right}>
         <View style={styles.action}>
           <View style={styles.circle}>
-            {(
+            {imageUrl ? (
+              <Image source={{ uri: imageUrl }} style={styles.avatar} />
+            ): 
+            (
               <View style={[styles.avatar, styles.avatarPlaceholder]}>
                 <Text style={{ fontSize: 20, color: "white" }}>
                   {profile.username[0].toUpperCase()}

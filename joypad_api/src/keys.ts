@@ -14,7 +14,7 @@ export function loadPrivateKey(): Buffer {
   }
 
   if (process.env.JOYPAD_PRIVATE_KEY) {
-    return Buffer.from(process.env.JOYPAD_PRIVATE_KEY.replace(/\\n/g, "\n"));
+    return Buffer.from(process.env.JOYPAD_PRIVATE_KEY, "utf-8");
   }
 
   throw new Error("Private key not found");

@@ -100,15 +100,23 @@ export async function authenticatedFetch(
   headers.set("Authorization", `Bearer ${token}`);
 
   if (options.body && options.method?.toUpperCase() !== "GET") {
-    if (options.body instanceof FormData) {
-      // caso con archivo → no stringify ni Content-Type
-      body = options.body;
-    } else {
-      // caso sin archivo → JSON
-      body = JSON.stringify(options.body);
+  if (options.body instanceof FormData) {
+    // archivo → dejar Content-Type automático
+    body = options.body;
+  } else if (typeof options.body === "object") {
+    // JSON
+    body = JSON.stringify(options.body);
+    if (!headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
     }
+  } else {
+    // caso raro: string u otro
+    body = options.body as BodyInit;
   }
+}
+
+
+
 
   const authenticatedOptions: RequestInit = {
     ...options,

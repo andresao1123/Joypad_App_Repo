@@ -1,40 +1,18 @@
-import { Profile } from "@/types/api/Profile";
+import { useProfile } from "@/hooks/api/useProfile";
 import { router } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 export default function ProfileOverview(){
-    //const { profile, loading, error, refresh } = useProfile();
-    
-    const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { profile, loading, error, refresh } = useProfile();
 
-  const mockFetch = useCallback(() => {
-        setLoading(true);
-    setError(null);
-    // fake API call
-    setTimeout(() => {
-      // mock data
-      const mockProfile: Profile = {
-          id: 12345,
-          email: "mockuser@example.com",
-          username: "Mock User",
-          profile_photo: "https://scontent.fyyz1-2.fna.fbcdn.net/v/t39.30808-6/555569898_4068012196862388_5553212676136758711_n.jpg?_nc_cat=108&ccb=1-7&_nc_sid=6ee11a&_nc_ohc=I34TOfTSvLIQ7kNvwEl71ZV&_nc_oc=AdkdkGG9I5fBzjIXXm1VvkxmSUN50nZbmiUQiBqiOhuD9VkSWvLYhiNaQVp4fu58zs9ADdb_uZp1p2X3sAyS18it&_nc_zt=23&_nc_ht=scontent.fyyz1-2.fna&_nc_gid=YTsV_Bm5LGQG9SnsUz4IxQ&oh=00_AfcF31BcyqSGguVfWhKwOZEPP2ye9GFDIYuan9hvP1_X0w&oe=68E50F4A",
-          sex: "Male",
-          birthday: new Date(),
-          user_id: "1123"
-      };
-      setProfile(mockProfile);
-      setLoading(false);
-    }, 1200); // giả lập 1.2s delay
-  }, []);
-
-  useEffect(() => {
-    mockFetch();
-    console.log("calling mockFetch success");
-  }, [mockFetch]);
-
+  //validate the avatar image
+  const profileImgUrl =
+    typeof profile?.profile_photo === "string" &&
+    profile?.profile_photo.trim() !== "" &&
+    profile?.profile_photo !== "null" &&
+    profile?.profile_photo !== "undefined"
+      ? profile?.profile_photo
+      : undefined;
 
     if(loading){
         return (
@@ -44,37 +22,37 @@ export default function ProfileOverview(){
         );
     }
 
-    // else if(error){
-    //     return(
-    //         <View style={styles.container}>
-    //             <Text style={styles.error}>{error}</Text>
-    //             <Pressable 
-    //                 onPress={refresh}
-    //                 style={styles.btnOption}
-    //                 >
-    //                 <Text>Retry</Text>
-    //             </Pressable>
-    //         </View>
-    //     );
-    // }
-
-    if(!profile){
+    else if(error){
         return(
             <View style={styles.container}>
-                <Text>No profile</Text>
-                <Pressable onPress={mockFetch} style={styles.btnOption}>
-                    <Text>Refresh</Text>
+                <Text style={styles.error}>{error}</Text>
+                <Pressable 
+                    onPress={refresh}
+                    style={styles.btnOption}
+                    >
+                    <Text style={styles.text}>Refresh</Text>
                 </Pressable>
             </View>
         );
     }
 
+    if(!profile){
+        return(
+            <View style={styles.container}>
+                <Text>No profile</Text>
+                <Pressable onPress={refresh} style={styles.btnOption}>
+                    <Text style={styles.text}>Refresh</Text>
+                </Pressable>
+            </View>
+        );
+    }
+    
     return (
     <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.header}>
         <View style={styles.avatarCircle}>
-          {profile.profile_photo ? (
-            <Image source={{ uri: profile.profile_photo }} style={styles.avatar} />
+          {profileImgUrl ? (
+            <Image source={{ uri: profileImgUrl }} style={styles.avatar} />
           ) : (
             <View style={[styles.avatar, styles.avatarPlaceholder]}>
               <Text style={styles.avatarInitials}>
@@ -90,9 +68,9 @@ export default function ProfileOverview(){
       </View>
 
       <View style={styles.profileContainer}>
+        <Text style={styles.profileText}>User ID: <Text style={styles.bold}>{profile.id}</Text></Text>
         <Text style={styles.profileText}>Sex: <Text style={styles.bold}>{profile.sex ?? "N/A"}</Text></Text>
-        <Text style={styles.profileText}>Birthday: <Text style={styles.bold}>{profile.birthday.toISOString()}</Text></Text>
-        <Text style={styles.profileText}>User ID: <Text style={styles.bold}>{profile.user_id}</Text></Text>
+        <Text style={styles.profileText}>Birthday: <Text style={styles.bold}>{profile.birthday.toISOString() ?? "N/A"}</Text></Text>
       </View>
 
       <View style={styles.row}>
@@ -101,7 +79,7 @@ export default function ProfileOverview(){
             style={styles.btnPrimary}>
             <Text style={styles.btnPrimaryText}>Edit Profile</Text>
         </Pressable>
-        <Pressable style={styles.btnOption} onPress={mockFetch}><Text style={styles.btnText}>Reload</Text></Pressable>
+        <Pressable style={styles.btnOption} onPress={refresh}><Text style={styles.btnText}>Reload</Text></Pressable>
       </View>
 
       {/* The recommend game, and more information */}

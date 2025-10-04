@@ -1,36 +1,50 @@
+import { UserContext } from "@/contexts/userContext";
 import { Profile, UpdateProfile } from "@/types/api/Profile";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { GetMyProfile, updateProfile } from "../joypad_api/client/profile";
 
-export function useProfile() {
-    const [profile, setProfile] = useState<Profile | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [saving, setSaving] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+export function useProfile(){
+  const { user, setUser } = useContext(UserContext);
 
-    const refresh = useCallback(async () => {
+  //get the user if there are available -> no need to call API
+  const init = useMemo<Profile | null>(() => {
+    return (user as any)?.profile ?? null;
+  }, [user]);
+
+  const [profile, setProfile] = useState<Profile | null>(init);
+  const [loading, setLoading] = useState(!init);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [profileImgUrl, setProfileImgUrl] = useState("");
+
+  const refresh = useCallback(async () => {
     setLoading(true);
-    setError(null)
-    
-    //get the data
-    try{
-        const data = await GetMyProfile();
-        setProfile(data);
+    setError(null);
+    try {
+      const data = await GetMyProfile();
+      setProfile(data);
+      if (user) {
+        const next: any = { ...user, profile: data };
+        setUser(next);
+      }
+    } catch (e: any) {
+      setError(e?.message ?? "Failed to load profile");
+    } finally {
+      setLoading(false);
     }
-    catch(error: any){
-        setError(error?.message ?? "Failed to load profile")
-    }
-    finally{
-        setLoading(false);
-    }
-    }, [])
+    //
+  }, [setUser, user]);
 
-    const save = useCallback(async (input: UpdateProfile) => {
+  const save = useCallback(async (input: UpdateProfile) => {
     setSaving(true);
     setError(null);
     try {
       const data = await updateProfile(input);
       setProfile(data);
+      if (user) {
+        const next: any = { ...user, profile: data };
+         setUser(next);
+      }
       return data;
     } catch (e: any) {
       setError(e?.message ?? "Failed to update profile");
@@ -38,12 +52,13 @@ export function useProfile() {
     } finally {
       setSaving(false);
     }
-  }, []);
+  }, [setUser, user]);
 
   useEffect(() => {
-    refresh();
-    //after all, call refresh to get new data
-  }, [refresh]);
+    if (!init) {
+      refresh();      
+    }
+  }, [init, refresh]);
 
-  return {profile, loading, error, refresh, save, saving};
+  return { profile, loading, error, refresh, save, saving };
 }

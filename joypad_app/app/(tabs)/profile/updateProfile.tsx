@@ -21,7 +21,6 @@ export default function NotificationsScreen() {
     setTimeout(() => {
       const mock: User = {
         id: "123",
-        username: "haitrieu",
         email: "hai.trieu@example.com",
         created_at: new Date("2025-01-01T10:00:00"),
         updated_at: new Date("2025-02-01T10:00:00"),
@@ -29,7 +28,7 @@ export default function NotificationsScreen() {
         profile_completed: true,
       };
       setUser(mock);
-      setUsername(mock.username);
+      setUsername(mock.email);
       setLoading(false);
     }, 500);
   }, []);

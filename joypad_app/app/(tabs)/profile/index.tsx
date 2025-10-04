@@ -1,8 +1,8 @@
 // import UserProfile from "@/components/profile/UserProfile"; // component to get data from API example can be change later
 import { UserContext } from "@/contexts/userContext";
-import { User } from "@/models/user";
+import { useProfile } from "@/hooks/api/useProfile";
 import { router } from "expo-router";
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -12,31 +12,21 @@ import {
 } from "react-native";
 
 export default function ProfileMenuScreen() {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { profile, loading, error, refresh } = useProfile();
   const { logOut } = useContext(UserContext);
+
+  const profileImgUrl =
+    typeof profile?.profile_photo === "string" &&
+    profile?.profile_photo.trim() !== "" &&
+    profile?.profile_photo !== "null" &&
+    profile?.profile_photo !== "undefined"
+      ? profile?.profile_photo
+      : undefined;
 
   const handleLogoutPress = async () => {
     await logOut();
     router.replace("/auth/login");
   };
-
-  //fetch get from API
-  useEffect(() => {
-    //mock data for test before API (not have yet)
-    setTimeout(() => {
-      const mock: User = {
-        id: "123",
-        email: "hai.trieu@example.com",
-        created_at: new Date("2025-01-01T10:00:00"),
-        updated_at: new Date("2025-02-01T10:00:00"),
-        verified: false,
-        profile_completed: false
-      };
-      setUser(mock);
-      setLoading(false);
-    }, 500);
-  }, []);
 
   if (loading) {
     return (
@@ -46,7 +36,21 @@ export default function ProfileMenuScreen() {
     );
   }
 
-  if (!user) {
+  // else if(error){
+  //   return(
+  //       <View style={styles.container}>
+  //           <Text style={styles.error}>{error}</Text>
+  //           <Pressable 
+  //               onPress={refresh}
+  //               style={styles.btnOption}
+  //               >
+  //               <Text style={styles.text}>Refresh</Text>
+  //           </Pressable>
+  //       </View>
+  //   );
+  // }
+
+  if (!profile) {
     return (
       <View style={styles.center}>
         <Text>No user found</Text>
@@ -102,12 +106,12 @@ export default function ProfileMenuScreen() {
             {(
               <View style={[styles.avatar, styles.avatarPlaceholder]}>
                 <Text style={{ fontSize: 20, color: "white" }}>
-                  {user.email[0].toUpperCase()}
+                  {profile.username[0].toUpperCase()}
                 </Text>
               </View>
             )}
           </View>
-          <Text style={styles.label}>{user.email}</Text>
+          <Text style={styles.label}>{profile.username}</Text>
         </View>
 
         <View style={styles.action}>

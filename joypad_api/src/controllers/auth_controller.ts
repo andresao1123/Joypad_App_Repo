@@ -149,6 +149,7 @@ export const verifyEmail = async (req: Request, res: Response) => {
 };
 
 export const login = async (req: Request, res: Response) => {
+  console.log("LOGIN BODY INICIO:", req.body);
   const { email, password } = req.body;
 
   if (!email || !password) {

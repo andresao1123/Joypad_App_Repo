@@ -2,10 +2,11 @@ import Button from "@/components/ui/Button";
 import Divider from "@/components/ui/Divider";
 import { authenticatedFetch } from "@/hooks/joypad_api/client/auth";
 import useColors from "@/hooks/useColors";
+import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { OtpInput } from "react-native-otp-entry";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
@@ -19,21 +20,23 @@ const OtpScreen = () => {
   const { userEmail, verificationType = "email" } = useLocalSearchParams<{
     userEmail: string;
     verificationType?: string;
-  }>(); 
-
+  }>();
 
   const [otpCode, setOtpCode] = useState("");
 
   const isOtpFilled = useMemo(() => otpCode.length >= 4, [otpCode]);
 
-  const  verifyOtpCode = async () => {
+  const verifyOtpCode = async () => {
     if (!isOtpFilled) return;
 
-    if(verificationType == "email"){
-      const res = await authenticatedFetch("/auth/verify-recover-password-code", {
-        method: "POST",
-        body: { code: otpCode, email: userEmail},
-      });
+    if (verificationType == "email") {
+      const res = await authenticatedFetch(
+        "/auth/verify-recover-password-code",
+        {
+          method: "POST",
+          body: { code: otpCode, email: userEmail },
+        }
+      );
 
       if (!res.success) {
         console.log("OTP verification failed:", res.message);
@@ -45,12 +48,10 @@ const OtpScreen = () => {
         params: { user_id: res.user_id },
       });
       return;
-      
     } else {
       //TODO handle phone verification
     }
-  }
-  
+  };
 
   return (
     <KeyboardAwareScrollView
@@ -63,18 +64,36 @@ const OtpScreen = () => {
       bounces={false}
       showsVerticalScrollIndicator={false}
     >
+      <TouchableOpacity
+        onPress={() => router.replace("/auth/forgot-password")}
+        accessibilityRole="button"
+        accessibilityLabel="Go back to forgot password"
+        style={[styles.backButton, { top: insets.top + 12 }]}
+        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+      >
+        <Ionicons name="chevron-back" size={20} color={colors.text} />
+      </TouchableOpacity>
+
       <View style={styles.logoContainer}>
         <Image
-          source={verificationType == "email" ? require("@/assets/images/mail.png") : require("@/assets/images/mail.png")} //TODO change icon for phone
+          source={
+            verificationType == "email"
+              ? require("@/assets/images/mail.png")
+              : require("@/assets/images/mail.png")
+          } //TODO change icon for phone
           style={[styles.logo, { backgroundColor: colors.tertiary }]}
         />
       </View>
 
       <Text style={[styles.title, { color: colors.text }]}>
-        {verificationType == "email" ? "Verify your email" : "Verify your phone number"}
+        {verificationType == "email"
+          ? "Verify your email"
+          : "Verify your phone number"}
       </Text>
       <Text style={[styles.muted, { color: colors.tertiary }]}>
-        {verificationType == "email" ?  "Enter the 4-digit code sent to your email address." : "Enter the 4-digit code sent to your phone number."}
+        {verificationType == "email"
+          ? "Enter the 4-digit code sent to your email address."
+          : "Enter the 4-digit code sent to your phone number."}
       </Text>
 
       <Divider icon="lock-closed" style={{ marginTop: 40 }} />
@@ -180,5 +199,15 @@ const styles = StyleSheet.create({
   },
   submit: {
     marginTop: 72,
+  },
+  backButton: {
+    position: "absolute",
+    left: 16,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 1,
   },
 });

@@ -3,6 +3,7 @@ import Divider from "@/components/ui/Divider";
 import TextField from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { Validators } from "@/constants/Validators";
+import { authenticatedFetch } from "@/hooks/joypad_api/client/auth";
 import useColors from "@/hooks/useColors";
 import { useForm } from "@tanstack/react-form";
 import { Image } from "expo-image";
@@ -18,24 +19,34 @@ const ForgotPasswordScreen = () => {
   const router = useRouter();
   const { show } = useToast();
   const insets = useSafeAreaInsets();
+  const otpType = "email";
 
   const form = useForm({
     defaultValues: {
       email: "",
     },
     onSubmit: async ({ value }) => {
-      // const response = (await requestPasswordReset(value.email)) as any;
+      const res = await authenticatedFetch("/auth/forgot-password", {
+        method: "POST",
+        body: {
+          email: value.email,
+        },
+      });
 
-      // if (response && response.success === false) {
-      // show(
-      // response.error?.message ?? "Failed to send code. Try again.",
-      // "error"
-      // );
-      // }
+      if (!res.success) {
+        console.error("Forgot password request failed:", res.error);
+        return;
+      }
 
       Keyboard.dismiss();
 
-      router.replace("/auth/otp");
+      console.log("Navigating to OTP screen with email:", value.email);
+
+      router.replace({
+        pathname: "/auth/otp",
+        params: { userEmail: value.email,verificationType: otpType },
+      });
+      return;
     },
   });
 

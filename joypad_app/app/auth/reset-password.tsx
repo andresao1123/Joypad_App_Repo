@@ -3,12 +3,12 @@ import Divider from "@/components/ui/Divider";
 import TextField from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { Validators } from "@/constants/Validators";
-import { recoverPassword } from "@/hooks/joypad_api/client/auth";
+import { authenticatedFetch, recoverPassword } from "@/hooks/joypad_api/client/auth";
 import useColors from "@/hooks/useColors";
 import { Ionicons } from "@expo/vector-icons";
 import { useForm } from "@tanstack/react-form";
 import { Image } from "expo-image";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useRef } from "react";
 import {
   Keyboard,
@@ -28,6 +28,11 @@ const ResetPasswordScreen = () => {
   const { show } = useToast();
   const insets = useSafeAreaInsets();
 
+  const {user_id} = useLocalSearchParams<{
+      user_id: string;
+    }>(); 
+
+
   const form = useForm({
     defaultValues: {
       newPassword: "",
@@ -35,15 +40,17 @@ const ResetPasswordScreen = () => {
     },
     onSubmit: async ({ value }) => {
       try {
-        const response = await recoverPassword(value.newPassword);
+        
+        const res = await authenticatedFetch("/auth/change-password", {
+          method: "POST",
+          body: {
+            newPassword: value.newPassword,
+            user_id: user_id
+          },
+        });
 
-        if (!response || response.success === false) {
-          show(
-            response?.error?.message ??
-              "Unable to reset password. Please try again.",
-            "error"
-          );
-
+        if(!res.success) {
+          show("Unable to reset password. Please try again", "error");
           return;
         }
 
@@ -52,6 +59,7 @@ const ResetPasswordScreen = () => {
         Keyboard.dismiss();
 
         router.replace("/auth/login");
+        return;
       } catch (error: any) {
         show(
           error?.message ?? "Unable to reset password. Please try again.",

@@ -46,7 +46,8 @@ export class VerificationCode
         sequelize,
         tableName: "verification_code",
         timestamps: true,
-        createdAt: "created_at"
+        createdAt: "created_at",
+        updatedAt: false
       }
     );
     return VerificationCode;

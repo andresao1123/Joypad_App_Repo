@@ -208,6 +208,14 @@ export const requestRecoverPassword = async (req: Request, res: Response) => {
         .json({ success: false, message: "User not found" });
     }
 
+    const previousActiveCode = await VerificationCode.findOne({
+      where: { user_id: user.id, active: true },
+    });
+
+    if(previousActiveCode){
+      await previousActiveCode.destroy();
+    }
+
     let code: number = 0;
     let codeStr: string = "";
 
@@ -253,17 +261,17 @@ export const requestRecoverPassword = async (req: Request, res: Response) => {
 };
 
 export const VerifyCode = async (req: Request, res: Response) => {
-  const { code, user_id } = req.body;
+  const { code, email } = req.body;
 
   if (!code) {
     return res
       .status(400)
       .json({ success: false, message: "Code is required" });
   }
-  if (!user_id) {
+  if (!email) {
     return res
       .status(400)
-      .json({ success: false, message: "user_id is required" });
+      .json({ success: false, message: "email is required" });
   }
 
   try {
@@ -276,10 +284,10 @@ export const VerifyCode = async (req: Request, res: Response) => {
       return res.status(404).json({ success: false, message: "Invalid code" });
     }
 
-    if (record.user_id !== user_id) {
+    if (record.user.email !== email) {
       return res.status(403).json({
         success: false,
-        message: "code doesn't correspond to logged user",
+        message: "code doesn't correspond to this email",
       });
     }
 
@@ -302,7 +310,7 @@ export const VerifyCode = async (req: Request, res: Response) => {
 
     res
       .status(200)
-      .json({ success: true, message: "Code verified successfully", user: user?.toJSON() });
+      .json({ success: true, message: "Code verified successfully", user_id: user?.id});
   } catch (error) {
     console.error("Code verification error:", error);
     res.status(500).json({ success: false, message: "Internal server error" });

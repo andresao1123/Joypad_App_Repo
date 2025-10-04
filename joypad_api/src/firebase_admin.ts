@@ -4,6 +4,10 @@ dotenv.config();
 
 // Initialize only once
 if (!admin.apps.length) {
+
+  console.log("Initializing Firebase Admin SDK:", process.env.FIREBASE_PRIVATE_KEY!.replace(/\\n/g, "\n"));
+
+
   admin.initializeApp({
     credential: admin.credential.cert({
       projectId: process.env.FIREBASE_PROJECT_ID!,

@@ -1,8 +1,9 @@
 import Button from "@/components/ui/Button";
 import Divider from "@/components/ui/Divider";
+import { authenticatedFetch } from "@/hooks/joypad_api/client/auth";
 import useColors from "@/hooks/useColors";
 import { Image } from "expo-image";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
@@ -15,9 +16,41 @@ const OtpScreen = () => {
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
+  const { userEmail, verificationType = "email" } = useLocalSearchParams<{
+    userEmail: string;
+    verificationType?: string;
+  }>(); 
+
+
   const [otpCode, setOtpCode] = useState("");
 
   const isOtpFilled = useMemo(() => otpCode.length >= 4, [otpCode]);
+
+  const  verifyOtpCode = async () => {
+    if (!isOtpFilled) return;
+
+    if(verificationType == "email"){
+      const res = await authenticatedFetch("/auth/verify-recover-password-code", {
+        method: "POST",
+        body: { code: otpCode, email: userEmail},
+      });
+
+      if (!res.success) {
+        console.log("OTP verification failed:", res.message);
+        return;
+      }
+
+      router.replace({
+        pathname: "/auth/reset-password",
+        params: { user_id: res.user_id },
+      });
+      return;
+      
+    } else {
+      //TODO handle phone verification
+    }
+  }
+  
 
   return (
     <KeyboardAwareScrollView
@@ -32,16 +65,16 @@ const OtpScreen = () => {
     >
       <View style={styles.logoContainer}>
         <Image
-          source={require("@/assets/images/mail.png")}
+          source={verificationType == "email" ? require("@/assets/images/mail.png") : require("@/assets/images/mail.png")} //TODO change icon for phone
           style={[styles.logo, { backgroundColor: colors.tertiary }]}
         />
       </View>
 
       <Text style={[styles.title, { color: colors.text }]}>
-        Check your inbox
+        {verificationType == "email" ? "Verify your email" : "Verify your phone number"}
       </Text>
       <Text style={[styles.muted, { color: colors.tertiary }]}>
-        Enter the 4-digit code we sent to your email.
+        {verificationType == "email" ?  "Enter the 4-digit code sent to your email address." : "Enter the 4-digit code sent to your phone number."}
       </Text>
 
       <Divider icon="lock-closed" style={{ marginTop: 40 }} />
@@ -83,7 +116,7 @@ const OtpScreen = () => {
 
           <Button
             title="Continue"
-            onPress={() => router.replace("/auth/reset-password")}
+            onPress={verifyOtpCode}
             disabled={!isOtpFilled}
             size="lg"
             style={styles.submit}

@@ -34,6 +34,12 @@ const OtpScreen = () => {
         method: "POST",
         body: { code: otpCode, email: userEmail},
       });
+
+      if (!res.success) {
+        console.log("OTP verification failed:", res.message);
+        return;
+      }
+
       router.replace({
         pathname: "/auth/reset-password",
         params: { user_id: res.user_id },

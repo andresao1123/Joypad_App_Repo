@@ -8,4 +8,4 @@ export const userRoutes = Router();
 
 userRoutes.put("/complete-profile",authenticateToken,upload.single("profile_picture"),completeUserProfile); 
 userRoutes.put("/update-profile",authenticateToken,upload.single("profile_picture"),updateProfile); 
-userRoutes.get("/refresh-profile-picture",authenticateToken,getImageUrl);
+userRoutes.post("/refresh-profile-picture",authenticateToken,getImageUrl);

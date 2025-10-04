@@ -1,7 +1,7 @@
 import { UserContext } from "@/contexts/userContext";
 import { Profile, UpdateProfile } from "@/types/api/Profile";
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { GetMyProfile, updateProfile } from "../joypad_api/client/profile";
+import { GetMyProfileImg, updateProfile } from "../joypad_api/client/profile";
 
 export function useProfile(){
   const { user, setUser } = useContext(UserContext);
@@ -15,33 +15,37 @@ export function useProfile(){
   const [loading, setLoading] = useState(!init);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
 
-    const profileImgUrl =
-      typeof profile?.profile_photo === "string" &&
-      profile?.profile_photo.trim() !== "" &&
-      profile?.profile_photo !== "null" &&
-      profile?.profile_photo !== "undefined"
-        ? profile?.profile_photo
-        : undefined;
-  
+    useEffect(() => {
+      (async () => {
+        //validate filename 
+        const filename = profile?.profile_photo;
+        if(!filename) {
+          setImageUrl(null)
+          return;
+        }
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await GetMyProfile();
-      setProfile(data);
-      if (user) {
-        const next: any = { ...user, profile: data };
-        setUser(next);
-      }
-    } catch (e: any) {
-      setError(e?.message ?? "Failed to load profile");
-    } finally {
-      setLoading(false);
-    }
-    //
-  }, [setUser, user]);
+        try{
+          const resp = await GetMyProfileImg(filename);
+          //server return only url without variable or object
+          if (typeof resp === "string") {
+            setImageUrl(resp);
+          } else {
+            console.error("GetMyProfileImg fail:", resp);
+            setImageUrl(null);
+          }
+        }
+        catch(error){
+          console.error("Get profile image goes wrong: ", error);
+          setImageUrl(null);
+        }
+      })(); //this expression allow using await inside (async IIFE) -> function is declared amd use immediately | (async IIFE)
+    }, [profile?.profile_photo]);
+
+  const refresh = useCallback(() => {
+    setProfile((user as any)?.profile ?? null);
+  }, [user]);
 
   const save = useCallback(async (input: UpdateProfile) => {
     setSaving(true);
@@ -61,12 +65,5 @@ export function useProfile(){
       setSaving(false);
     }
   }, [setUser, user]);
-
-  useEffect(() => {
-    if (!init) {
-      refresh();      
-    }
-  }, [init, refresh]);
-
-  return { profile, loading, error, refresh, save, saving };
+  return { profile, loading, error, refresh, save, saving, imageUrl };
 }

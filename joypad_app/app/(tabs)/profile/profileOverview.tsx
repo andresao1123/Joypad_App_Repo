@@ -1,19 +1,10 @@
+import { formatBirthday } from "@/helpers/format";
 import { useProfile } from "@/hooks/api/useProfile";
 import { router } from "expo-router";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 export default function ProfileOverview(){
-  const { profile, loading, error, refresh } = useProfile();
-
-  //validate the avatar image
-  const profileImgUrl =
-    typeof profile?.profile_photo === "string" &&
-    profile?.profile_photo.trim() !== "" &&
-    profile?.profile_photo !== "null" &&
-    profile?.profile_photo !== "undefined"
-      ? profile?.profile_photo
-      : undefined;
-
+  const { profile, loading, error, refresh, imageUrl } = useProfile();
     if(loading){
         return (
             <View style={styles.center}>
@@ -51,8 +42,8 @@ export default function ProfileOverview(){
     <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.header}>
         <View style={styles.avatarCircle}>
-          {profileImgUrl ? (
-            <Image source={{ uri: profileImgUrl }} style={styles.avatar} />
+          {imageUrl ? (
+            <Image source={{ uri: imageUrl }} style={styles.avatar} />
           ) : (
             <View style={[styles.avatar, styles.avatarPlaceholder]}>
               <Text style={styles.avatarInitials}>
@@ -70,7 +61,7 @@ export default function ProfileOverview(){
       <View style={styles.profileContainer}>
         <Text style={styles.profileText}>User ID: <Text style={styles.bold}>{profile.id}</Text></Text>
         <Text style={styles.profileText}>Sex: <Text style={styles.bold}>{profile.sex ?? "N/A"}</Text></Text>
-        <Text style={styles.profileText}>Birthday: <Text style={styles.bold}>{profile.birthday.toISOString() ?? "N/A"}</Text></Text>
+        <Text style={styles.profileText}>Birthday: <Text style={styles.bold}>{formatBirthday(profile.birthday)}</Text></Text>
       </View>
 
       <View style={styles.row}>

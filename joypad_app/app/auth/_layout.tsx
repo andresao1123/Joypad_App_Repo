@@ -1,13 +1,12 @@
 import { UserContext } from "@/contexts/userContext";
 import { RegistrationProvider } from "@/hooks/useRegistration";
-import { Redirect, Stack } from "expo-router";
+import { Stack } from "expo-router";
 import { useContext } from "react";
 
 export default function AuthLayout() {
   const { user, loading } = useContext(UserContext);
 
-
-  if(loading) {
+  if (loading) {
     return null;
   }
 
@@ -17,17 +16,11 @@ export default function AuthLayout() {
     initialRoute = "check-email";
   }
 
-  if(user && !user.profile_completed) {
+  if (user && !user.profile_completed) {
     initialRoute = "personal-info";
   }
 
-  if(user && user.verified && user.profile_completed) {
-    return <Redirect href="/(tabs)" />;
-  }
-
   console.log("Initial route in AuthLayout:", initialRoute);
-
-
 
   return (
     <RegistrationProvider>

@@ -97,7 +97,7 @@ const OtpScreen = () => {
       keyboardShouldPersistTaps="handled"
       enableOnAndroid
       enableAutomaticScroll
-      extraScrollHeight={insets.bottom + 40}
+      extraScrollHeight={insets.bottom + 120}
       bounces={false}
       showsVerticalScrollIndicator={false}
     >

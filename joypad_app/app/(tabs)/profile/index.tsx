@@ -11,11 +11,11 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  View
+  View,
 } from "react-native";
 
 export default function ProfileMenuScreen() {
-  const { user, loading, imageUrl  } = useProfile();
+  const { user, loading, imageUrl } = useProfile();
   const { logOut } = useContext(UserContext);
 
   const handleLogoutPress = async () => {
@@ -39,13 +39,10 @@ export default function ProfileMenuScreen() {
     );
   }
 
-
   return (
     <View style={styles.screen}>
       <View style={styles.left}>
-        <Pressable
-          onPress={() => router.push("/profile/profileOverview")}
-        >
+        <Pressable onPress={() => router.push("/profile/profileOverview")}>
           <Text style={styles.menuText}>Overview</Text>
         </Pressable>
 
@@ -87,8 +84,7 @@ export default function ProfileMenuScreen() {
           <View style={styles.circle}>
             {imageUrl ? (
               <Image source={{ uri: imageUrl }} style={styles.avatar} />
-            ): 
-            (
+            ) : (
               <View style={[styles.avatar, styles.avatarPlaceholder]}>
                 <Text style={{ fontSize: 20, color: "white" }}>
                   {user?.profile?.username[0].toUpperCase()}
@@ -187,5 +183,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-   
 });

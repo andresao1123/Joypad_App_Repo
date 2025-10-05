@@ -71,7 +71,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             t.type === "error"
               ? colors.error
               : t.type === "success"
-              ? colors.primary
+              ? colors.success
               : colors.secondary;
           return (
             <Animated.View

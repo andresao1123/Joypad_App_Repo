@@ -11,6 +11,7 @@ const secondary = "#2b2d42";
 const tertiary = "#8d99ae";
 
 const error = "#ff6b6b";
+const success = "#4C903C";
 
 export const Colors = {
   light: {
@@ -19,6 +20,7 @@ export const Colors = {
     tertiary,
 
     error,
+    success,
 
     text: "#fff",
     background: "#000",
@@ -34,6 +36,7 @@ export const Colors = {
     tertiary,
 
     error,
+    success,
 
     text: "#fff",
     background: "#151718",

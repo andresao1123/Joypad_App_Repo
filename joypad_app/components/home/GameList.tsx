@@ -23,6 +23,8 @@ interface GameListProps {
   games: Game[];
   isLoading?: boolean;
   onGamePress?: (game: Game) => void;
+  onEndReached?: () => void;
+  isFetchingMore?: boolean;
 }
 
 interface GameCardProps {
@@ -123,6 +125,8 @@ export default function GameList({
   games,
   isLoading = false,
   onGamePress,
+  onEndReached,
+  isFetchingMore = false,
 }: GameListProps) {
   const colors = useColors();
   const styles = createStyles(colors);
@@ -150,6 +154,31 @@ export default function GameList({
     );
   }
 
+  const renderFooter = () => {
+    if (!isFetchingMore) {
+      return null;
+    }
+
+    return (
+      <View style={styles.footerContainer}>
+        <ActivityIndicator size="small" color={colors.primary} />
+        <ThemedText style={styles.footerText} type="default">
+          Loading more games...
+        </ThemedText>
+      </View>
+    );
+  };
+
+  const handleEndReached = () => {
+    if (isFetchingMore) {
+      return;
+    }
+
+    if (onEndReached) {
+      onEndReached();
+    }
+  };
+
   return (
     <FlatList
       data={games}
@@ -158,6 +187,9 @@ export default function GameList({
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.listContainer}
       ItemSeparatorComponent={() => <View style={styles.separator} />}
+      ListFooterComponent={renderFooter}
+      onEndReached={handleEndReached}
+      onEndReachedThreshold={0.5}
     />
   );
 }
@@ -295,5 +327,15 @@ const createStyles = (colors: typeof Colors.light | typeof Colors.dark) =>
     emptySubtext: {
       textAlign: "center",
       opacity: 0.6,
+    },
+    footerContainer: {
+      paddingVertical: 20,
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+    },
+    footerText: {
+      fontSize: 14,
+      opacity: 0.7,
     },
   });

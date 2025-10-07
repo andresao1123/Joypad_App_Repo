@@ -12,6 +12,7 @@ import {
 import { Colors } from "@/constants/Colors";
 import useColors from "@/hooks/useColors";
 import { Game } from "@/models/Game";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ThemedText } from "../ThemedText";
 import { ThemedView } from "../ThemedView";
 
@@ -130,6 +131,7 @@ export default function GameList({
 }: GameListProps) {
   const colors = useColors();
   const styles = createStyles(colors);
+  const safeAreaInsets = useSafeAreaInsets();
   if (isLoading) {
     return (
       <ThemedView style={styles.loadingContainer}>
@@ -185,7 +187,10 @@ export default function GameList({
       keyExtractor={(item) => item.id.toString()}
       renderItem={({ item }) => <GameCard game={item} onPress={onGamePress} />}
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={styles.listContainer}
+      contentContainerStyle={[
+        styles.listContainer,
+        { paddingBottom: 20 + safeAreaInsets.bottom + 24 },
+      ]}
       ItemSeparatorComponent={() => <View style={styles.separator} />}
       ListFooterComponent={renderFooter}
       onEndReached={handleEndReached}

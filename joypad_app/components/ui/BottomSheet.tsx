@@ -1,10 +1,12 @@
 import useColors from "@/hooks/useColors";
 import { BlurView } from "expo-blur";
-import React, { ReactNode, useEffect, useMemo, useRef } from "react";
+import React, { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
+  Dimensions,
   Easing,
   Modal,
+  PanResponder,
   Pressable,
   StyleSheet,
   View,
@@ -24,21 +26,29 @@ export default function BottomSheet({
   maxHeightPercent = 0.6,
 }: BottomSheetProps) {
   const colors = useColors();
-  const translateY = useRef(new Animated.Value(300)).current;
+  const screenHeight = Dimensions.get("window").height;
+  const [isMounted, setIsMounted] = useState(visible);
+  const translateY = useRef(new Animated.Value(screenHeight)).current;
   const backdropOpacity = useRef(new Animated.Value(0)).current;
+  const dragY = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (visible) {
+      setIsMounted(true);
+
+      dragY.setValue(0);
+      translateY.setValue(screenHeight);
+
       Animated.parallel([
         Animated.timing(translateY, {
           toValue: 0,
-          duration: 240,
+          duration: 260,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(backdropOpacity, {
           toValue: 1,
-          duration: 180,
+          duration: 200,
           easing: Easing.out(Easing.quad),
           useNativeDriver: true,
         }),
@@ -46,29 +56,69 @@ export default function BottomSheet({
     } else {
       Animated.parallel([
         Animated.timing(translateY, {
-          toValue: 300,
-          duration: 200,
+          toValue: screenHeight,
+          duration: 220,
           easing: Easing.in(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(backdropOpacity, {
           toValue: 0,
-          duration: 160,
+          duration: 180,
           easing: Easing.in(Easing.quad),
           useNativeDriver: true,
         }),
-      ]).start();
+      ]).start(() => {
+        setIsMounted(false);
+        translateY.setValue(screenHeight);
+        dragY.setValue(0);
+      });
     }
-  }, [visible]);
+  }, [visible, screenHeight, translateY, backdropOpacity, dragY]);
+
+  const panResponder = useMemo(() => {
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_evt, gestureState) => {
+        const isVertical =
+          Math.abs(gestureState.dy) > Math.abs(gestureState.dx);
+        return isVertical;
+      },
+      onPanResponderMove: Animated.event([null, { dy: dragY }], {
+        useNativeDriver: true,
+      }),
+      onPanResponderRelease: (_evt, gestureState) => {
+        const dragDistance = gestureState.dy;
+        const dragVelocity = gestureState.vy;
+
+        if (dragDistance > screenHeight * 0.12 || dragVelocity > 0.7) {
+          onClose();
+        } else {
+          Animated.spring(dragY, {
+            toValue: 0,
+            useNativeDriver: true,
+            bounciness: 0,
+            speed: 20,
+          }).start();
+        }
+      },
+      onPanResponderTerminate: () => {
+        Animated.spring(dragY, {
+          toValue: 0,
+          useNativeDriver: true,
+          bounciness: 0,
+          speed: 20,
+        }).start();
+      },
+    });
+  }, [dragY, onClose, screenHeight]);
 
   const containerStyle = useMemo(
-    () => [{ transform: [{ translateY }] }],
-    [translateY]
+    () => [{ transform: [{ translateY: Animated.add(translateY, dragY) }] }],
+    [translateY, dragY]
   );
 
   return (
     <Modal
-      visible={visible}
+      visible={isMounted}
       transparent
       animationType="none"
       onRequestClose={onClose}
@@ -90,7 +140,7 @@ export default function BottomSheet({
             containerStyle,
             {
               backgroundColor: colors.background,
-              maxHeight: `${maxHeightPercent * 100}%`,
+              maxHeight: screenHeight * maxHeightPercent,
             },
           ]}
         >
@@ -104,6 +154,7 @@ export default function BottomSheet({
               backgroundColor: colors.tertiary,
               opacity: 0.6,
             }}
+            {...panResponder.panHandlers}
           />
 
           <View style={styles.content}>{children}</View>

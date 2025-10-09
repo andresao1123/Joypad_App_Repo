@@ -3,10 +3,12 @@ import { ThemedText } from "@/components/ThemedText";
 import FiltersSheet from "@/components/home/FiltersSheet";
 import GameList from "@/components/home/GameList";
 import OrderingSheet from "@/components/home/OrderingSheet";
+import ViewModeSheet from "@/components/home/ViewModeSheet";
 import useInfiniteGamesApi from "@/hooks/api/useGames";
 import useColors from "@/hooks/useColors";
 import { Game } from "@/models/Game";
 import { RawgFilters, RawgOrdering } from "@/types/api/Games";
+import { GameListView } from "@/types/ui/GameList";
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -16,6 +18,8 @@ export default function HomeScreen() {
   const [isOrderingVisible, setIsOrderingVisible] = useState(false);
   const [filters, setFilters] = useState<RawgFilters>({});
   const [isFiltersVisible, setIsFiltersVisible] = useState(false);
+  const [viewMode, setViewMode] = useState<GameListView>("list");
+  const [isViewModeVisible, setIsViewModeVisible] = useState(false);
 
   const {
     data,
@@ -58,6 +62,33 @@ export default function HomeScreen() {
         </ThemedText>
 
         <View style={{ flexDirection: "row", gap: 8 }}>
+          <Pressable
+            onPress={() => setIsViewModeVisible(true)}
+            style={({ hovered, pressed }) => [
+              {
+                padding: 10,
+                borderRadius: 12,
+                backgroundColor:
+                  hovered || pressed ? colors.secondary : "transparent",
+                borderWidth: 1,
+                borderColor: colors.tertiary,
+              },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Change view mode"
+          >
+            <Ionicons
+              name={
+                viewMode === "list"
+                  ? "list"
+                  : viewMode === "grid"
+                  ? "grid"
+                  : "film"
+              }
+              size={20}
+              color={colors.text}
+            />
+          </Pressable>
           <Pressable
             onPress={() => setIsFiltersVisible(true)}
             style={({ hovered, pressed }) => [
@@ -106,6 +137,7 @@ export default function HomeScreen() {
           }
         }}
         isFetchingMore={isFetchingNextPage}
+        viewMode={viewMode}
       />
 
       {error && (
@@ -136,6 +168,16 @@ export default function HomeScreen() {
         onClose={() => setIsFiltersVisible(false)}
         value={filters}
         onChange={(next) => setFilters(next)}
+      />
+
+      <ViewModeSheet
+        visible={isViewModeVisible}
+        onClose={() => setIsViewModeVisible(false)}
+        selected={viewMode}
+        onSelect={(value) => {
+          setViewMode(value);
+          setIsViewModeVisible(false);
+        }}
       />
     </SafeScreen>
   );

@@ -12,13 +12,24 @@ import {
 import { Colors } from "@/constants/Colors";
 import useColors from "@/hooks/useColors";
 import { Game } from "@/models/Game";
+import { GameListView } from "@/types/ui/GameList";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ThemedText } from "../ThemedText";
 import { ThemedView } from "../ThemedView";
 
-const { width } = Dimensions.get("window");
-const CARD_WIDTH = width * 0.9; // Single card per row
+const { width, height } = Dimensions.get("window");
+const CARD_WIDTH = width * 0.9;
 const CARD_HEIGHT = 220;
+const GRID_GAP = 10;
+const GRID_COLUMNS = 3;
+const GRID_HORIZONTAL_PADDING = 20;
+const GRID_TILE_WIDTH = Math.floor(
+  (width - GRID_HORIZONTAL_PADDING * 2 - GRID_GAP * (GRID_COLUMNS - 1)) /
+    GRID_COLUMNS
+);
+const IMMERSIVE_GAP = 12;
+const IMMERSIVE_CARD_HEIGHT = Math.round(height * 0.82);
+const IMMERSIVE_IMAGE_HEIGHT = Math.round(IMMERSIVE_CARD_HEIGHT * 0.4);
 
 interface GameListProps {
   games: Game[];
@@ -74,50 +85,46 @@ function GameCard({ game, onPress }: GameCardProps) {
 
   return (
     <TouchableOpacity
-      style={styles.cardContainer}
+      style={styles.rowContainer}
       onPress={handlePress}
-      activeOpacity={0.8}
+      activeOpacity={0.85}
     >
-      <ThemedView style={styles.card}>
-        <Image
-          source={{ uri: game.background_image }}
-          style={styles.gameImage}
-          resizeMode="cover"
-        />
+      <Image
+        source={{ uri: game.background_image }}
+        style={styles.rowImage}
+        resizeMode="cover"
+      />
 
-        <View style={styles.overlay}>
-          <View style={styles.contentContainer}>
-            <ThemedText
-              style={styles.gameTitle}
-              numberOfLines={2}
-              type="defaultSemiBold"
-            >
-              {game.name}
-            </ThemedText>
+      <View style={styles.rowContent}>
+        <ThemedText
+          style={styles.rowTitle}
+          numberOfLines={1}
+          type="defaultSemiBold"
+        >
+          {game.name}
+        </ThemedText>
 
-            <View style={styles.detailsRow}>
-              <View style={styles.ratingBadge}>
-                {renderRatingStars(game.rating)}
-                <ThemedText style={styles.ratingText} type="default">
-                  {game.rating.toFixed(1)}
-                </ThemedText>
-              </View>
-
-              {game.metacritic > 0 && (
-                <View style={styles.metacriticBadge}>
-                  <ThemedText style={styles.metacriticText} type="default">
-                    {game.metacritic}
-                  </ThemedText>
-                </View>
-              )}
-            </View>
-
-            <ThemedText style={styles.releaseDate} type="default">
-              {formatDate(game.released)}
+        <View style={styles.rowMeta}>
+          <View style={styles.ratingBadge}>
+            {renderRatingStars(game.rating)}
+            <ThemedText style={styles.ratingText} type="default">
+              {game.rating.toFixed(1)}
             </ThemedText>
           </View>
+
+          {game.metacritic > 0 ? (
+            <View style={styles.rowMetacriticBadge}>
+              <ThemedText style={styles.rowMetacriticText}>
+                {game.metacritic}
+              </ThemedText>
+            </View>
+          ) : null}
         </View>
-      </ThemedView>
+
+        <ThemedText style={styles.rowSubtext} numberOfLines={1}>
+          {formatDate(game.released)}
+        </ThemedText>
+      </View>
     </TouchableOpacity>
   );
 }
@@ -128,7 +135,8 @@ export default function GameList({
   onGamePress,
   onEndReached,
   isFetchingMore = false,
-}: GameListProps) {
+  viewMode = "list",
+}: GameListProps & { viewMode?: GameListView }) {
   const colors = useColors();
   const styles = createStyles(colors);
   const safeAreaInsets = useSafeAreaInsets();
@@ -181,21 +189,214 @@ export default function GameList({
     }
   };
 
+  // no header in this component; controls are external
+
+  const gridTileWidth = GRID_TILE_WIDTH;
+
+  const renderGridItem = ({ item }: { item: Game }) => {
+    return (
+      <TouchableOpacity
+        style={{ width: gridTileWidth, marginBottom: GRID_GAP }}
+        onPress={() => onGamePress?.(item)}
+        activeOpacity={0.85}
+      >
+        <ThemedView style={[styles.gridTile, { height: gridTileWidth * 1.2 }]}>
+          <Image
+            source={{ uri: item.background_image }}
+            style={styles.gridImage}
+            resizeMode="cover"
+          />
+        </ThemedView>
+        <ThemedText numberOfLines={1} style={styles.gridTitle}>
+          {item.name}
+        </ThemedText>
+      </TouchableOpacity>
+    );
+  };
+
+  const renderImmersiveItem = ({ item }: { item: Game; index: number }) => {
+    return (
+      <TouchableOpacity
+        style={{
+          height: IMMERSIVE_CARD_HEIGHT,
+          width: CARD_WIDTH,
+          alignSelf: "center",
+          marginBottom: IMMERSIVE_GAP,
+        }}
+        onPress={() => onGamePress?.(item)}
+        activeOpacity={0.85}
+      >
+        <ThemedView style={styles.immersiveCard}>
+          <Image
+            source={{ uri: item.background_image }}
+            style={[styles.immersiveImage, { height: IMMERSIVE_IMAGE_HEIGHT }]}
+            resizeMode="cover"
+          />
+          <View style={styles.immersiveInfo}>
+            <ThemedText
+              style={styles.immersiveTitle}
+              numberOfLines={2}
+              type="defaultSemiBold"
+            >
+              {item.name}
+            </ThemedText>
+            <View style={styles.detailsRow}>
+              <View style={styles.ratingBadge}>
+                <View style={styles.ratingContainer}>
+                  {Array.from({ length: Math.floor(item.rating) }, (_, i) => (
+                    <ThemedText key={`full-imm-${i}`} style={styles.star}>
+                      ★
+                    </ThemedText>
+                  ))}
+                  {item.rating % 1 >= 0.5 && (
+                    <ThemedText style={styles.halfStar}>★</ThemedText>
+                  )}
+                  {Array.from(
+                    {
+                      length:
+                        5 -
+                        Math.floor(item.rating) -
+                        (item.rating % 1 >= 0.5 ? 1 : 0),
+                    },
+                    (_, i) => (
+                      <ThemedText
+                        key={`empty-imm-${i}`}
+                        style={styles.emptyStar}
+                      >
+                        ☆
+                      </ThemedText>
+                    )
+                  )}
+                </View>
+                <ThemedText style={styles.ratingText} type="default">
+                  {item.rating.toFixed(1)}
+                </ThemedText>
+              </View>
+              {item.metacritic > 0 ? (
+                <View style={styles.metacriticBadge}>
+                  <ThemedText style={styles.metacriticText} type="default">
+                    {item.metacritic}
+                  </ThemedText>
+                </View>
+              ) : null}
+            </View>
+            <ThemedText style={styles.releaseDate} type="default">
+              {new Date(item.released).toLocaleDateString("en-US", {
+                year: "numeric",
+                month: "short",
+                day: "numeric",
+              })}
+            </ThemedText>
+            {item.playtime > 0 ? (
+              <ThemedText style={styles.playtime} type="default">
+                {item.playtime}h average playtime
+              </ThemedText>
+            ) : null}
+            {Array.isArray(item.platforms) && item.platforms.length > 0 ? (
+              <ThemedText style={styles.platformsText} numberOfLines={1}>
+                {item.platforms.map((p) => p.platform.name).join(", ")}
+              </ThemedText>
+            ) : null}
+            <View style={styles.statsRow}>
+              {item.ratings_count ? (
+                <ThemedText style={styles.statText}>
+                  Ratings: {item.ratings_count}
+                </ThemedText>
+              ) : null}
+              {item.reviews_text_count ? (
+                <ThemedText style={styles.statText}>
+                  Reviews: {item.reviews_text_count}
+                </ThemedText>
+              ) : null}
+            </View>
+            <View style={styles.statsRow}>
+              {item.added ? (
+                <ThemedText style={styles.statText}>
+                  Added by {item.added}
+                </ThemedText>
+              ) : null}
+              {item.suggestions_count ? (
+                <ThemedText style={styles.statText}>
+                  Suggestions {item.suggestions_count}
+                </ThemedText>
+              ) : null}
+            </View>
+            <View style={styles.statsRow}>
+              {item.esrb_rating?.name ? (
+                <ThemedText style={styles.statText}>
+                  ESRB {item.esrb_rating.name}
+                </ThemedText>
+              ) : null}
+              {item.updated ? (
+                <ThemedText style={styles.statText}>
+                  Updated{" "}
+                  {new Date(item.updated).toLocaleDateString("en-US", {
+                    year: "numeric",
+                    month: "short",
+                    day: "numeric",
+                  })}
+                </ThemedText>
+              ) : null}
+            </View>
+          </View>
+        </ThemedView>
+      </TouchableOpacity>
+    );
+  };
+
   return (
-    <FlatList
-      data={games}
-      keyExtractor={(item) => item.id.toString()}
-      renderItem={({ item }) => <GameCard game={item} onPress={onGamePress} />}
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={[
-        styles.listContainer,
-        { paddingBottom: 20 + safeAreaInsets.bottom + 24 },
-      ]}
-      ItemSeparatorComponent={() => <View style={styles.separator} />}
-      ListFooterComponent={renderFooter}
-      onEndReached={handleEndReached}
-      onEndReachedThreshold={0.5}
-    />
+    <>
+      <FlatList
+        key={viewMode}
+        data={games}
+        keyExtractor={(item) => item.id.toString()}
+        renderItem={
+          viewMode === "list"
+            ? ({ item }) => <GameCard game={item} onPress={onGamePress} />
+            : viewMode === "grid"
+            ? renderGridItem
+            : renderImmersiveItem
+        }
+        showsVerticalScrollIndicator={false}
+        ListHeaderComponent={undefined}
+        stickyHeaderIndices={[]}
+        contentContainerStyle={[
+          styles.listContainer,
+          { paddingBottom: 20 + safeAreaInsets.bottom + 24 },
+          viewMode === "grid"
+            ? { paddingHorizontal: GRID_HORIZONTAL_PADDING }
+            : {},
+        ]}
+        ItemSeparatorComponent={
+          viewMode === "list"
+            ? () => <View style={styles.separator} />
+            : undefined
+        }
+        ListFooterComponent={renderFooter}
+        onEndReached={handleEndReached}
+        onEndReachedThreshold={0.5}
+        numColumns={viewMode === "grid" ? GRID_COLUMNS : 1}
+        columnWrapperStyle={viewMode === "grid" ? { gap: GRID_GAP } : undefined}
+        snapToInterval={
+          viewMode === "immersive"
+            ? IMMERSIVE_CARD_HEIGHT + IMMERSIVE_GAP
+            : undefined
+        }
+        decelerationRate={viewMode === "immersive" ? "fast" : undefined}
+        disableIntervalMomentum={viewMode === "immersive" ? true : undefined}
+        getItemLayout={
+          viewMode === "immersive"
+            ? (_data, index) => ({
+                length: IMMERSIVE_CARD_HEIGHT + IMMERSIVE_GAP,
+                offset: (IMMERSIVE_CARD_HEIGHT + IMMERSIVE_GAP) * index,
+                index,
+              })
+            : undefined
+        }
+      />
+
+      {/* external view mode selector lives in Home screen */}
+    </>
   );
 }
 
@@ -205,6 +406,50 @@ const createStyles = (colors: typeof Colors.light | typeof Colors.dark) =>
       paddingVertical: 20,
       paddingHorizontal: 20,
     },
+    rowContainer: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      padding: 10,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.tertiary,
+      backgroundColor: colors.background,
+    },
+    rowImage: {
+      width: 72,
+      height: 72,
+      borderRadius: 10,
+    },
+    rowContent: {
+      flex: 1,
+      gap: 6,
+    },
+    rowTitle: {
+      fontSize: 16,
+    },
+    rowMeta: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    rowMetacriticBadge: {
+      backgroundColor: colors.success,
+      borderRadius: 8,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      opacity: 0.9,
+    },
+    rowMetacriticText: {
+      color: colors.text,
+      fontSize: 12,
+      fontWeight: "600",
+    },
+    rowSubtext: {
+      fontSize: 12,
+      opacity: 0.85,
+    },
+
     cardContainer: {
       alignSelf: "center",
       width: CARD_WIDTH,
@@ -214,7 +459,7 @@ const createStyles = (colors: typeof Colors.light | typeof Colors.dark) =>
       borderRadius: 12,
       overflow: "hidden",
       elevation: 6,
-      shadowColor: "#000",
+      shadowColor: colors.secondary,
       shadowOffset: {
         width: 0,
         height: 3,
@@ -228,8 +473,12 @@ const createStyles = (colors: typeof Colors.light | typeof Colors.dark) =>
     },
     overlay: {
       ...StyleSheet.absoluteFillObject,
-      backgroundColor: "rgba(0, 0, 0, 0.4)",
       justifyContent: "flex-end",
+    },
+    overlayBg: {
+      ...StyleSheet.absoluteFillObject,
+      backgroundColor: colors.secondary,
+      opacity: 0.4,
     },
     contentContainer: {
       padding: 16,
@@ -244,7 +493,7 @@ const createStyles = (colors: typeof Colors.light | typeof Colors.dark) =>
     gameTitle: {
       fontSize: 16,
       color: colors.text,
-      textShadowColor: "rgba(0, 0, 0, 0.8)",
+      textShadowColor: colors.background,
       textShadowOffset: { width: 0, height: 1 },
       textShadowRadius: 4,
     },
@@ -288,8 +537,14 @@ const createStyles = (colors: typeof Colors.light | typeof Colors.dark) =>
       fontSize: 12,
       opacity: 0.9,
     },
+    playtime: {
+      color: colors.text,
+      fontSize: 12,
+      opacity: 0.9,
+    },
     metacriticBadge: {
-      backgroundColor: "rgba(0, 128, 0, 0.8)",
+      backgroundColor: colors.success,
+      opacity: 0.9,
       paddingHorizontal: 8,
       paddingVertical: 3,
       borderRadius: 8,
@@ -342,5 +597,61 @@ const createStyles = (colors: typeof Colors.light | typeof Colors.dark) =>
     footerText: {
       fontSize: 14,
       opacity: 0.7,
+    },
+    gridTile: {
+      borderRadius: 12,
+      overflow: "hidden",
+      elevation: 4,
+      shadowColor: colors.secondary,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.2,
+      shadowRadius: 4,
+      backgroundColor: colors.background,
+    },
+    gridImage: {
+      width: "100%",
+      height: "100%",
+    },
+    gridTitle: {
+      fontSize: 12,
+      marginTop: 6,
+    },
+    immersiveCard: {
+      borderRadius: 16,
+      overflow: "hidden",
+      elevation: 8,
+      shadowColor: colors.secondary,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.25,
+      shadowRadius: 10,
+      backgroundColor: colors.background,
+      flex: 1,
+    },
+    immersiveImage: {
+      width: "100%",
+      borderTopLeftRadius: 16,
+      borderTopRightRadius: 16,
+    },
+    immersiveInfo: {
+      padding: 16,
+      gap: 8,
+      flex: 1,
+    },
+    immersiveTitle: {
+      fontSize: 20,
+      color: colors.text,
+      textShadowColor: colors.background,
+      textShadowOffset: { width: 0, height: 1 },
+      textShadowRadius: 6,
+    },
+    statsRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      gap: 10,
+    },
+    statText: {
+      color: colors.text,
+      fontSize: 12,
+      opacity: 0.85,
     },
   });

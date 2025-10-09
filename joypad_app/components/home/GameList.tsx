@@ -4,6 +4,7 @@ import {
   Dimensions,
   FlatList,
   Image,
+  ScrollView,
   StyleSheet,
   TouchableOpacity,
   View,
@@ -13,6 +14,8 @@ import { Colors } from "@/constants/Colors";
 import useColors from "@/hooks/useColors";
 import { Game } from "@/models/Game";
 import { GameListView } from "@/types/ui/GameList";
+import { Ionicons } from "@expo/vector-icons";
+import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ThemedText } from "../ThemedText";
 import { ThemedView } from "../ThemedView";
@@ -28,8 +31,8 @@ const GRID_TILE_WIDTH = Math.floor(
     GRID_COLUMNS
 );
 const IMMERSIVE_GAP = 12;
-const IMMERSIVE_CARD_HEIGHT = Math.round(height * 0.82);
-const IMMERSIVE_IMAGE_HEIGHT = Math.round(IMMERSIVE_CARD_HEIGHT * 0.4);
+const IMMERSIVE_CARD_HEIGHT = Math.round(height * 0.69);
+const IMMERSIVE_IMAGE_HEIGHT = Math.round(IMMERSIVE_CARD_HEIGHT * 0.48);
 
 interface GameListProps {
   games: Game[];
@@ -215,6 +218,10 @@ export default function GameList({
   };
 
   const renderImmersiveItem = ({ item }: { item: Game; index: number }) => {
+    const platformNames = Array.isArray(item.platforms)
+      ? item.platforms.map((p) => p.platform.name).slice(0, 4)
+      : [];
+
     return (
       <TouchableOpacity
         style={{
@@ -227,117 +234,144 @@ export default function GameList({
         activeOpacity={0.85}
       >
         <ThemedView style={styles.immersiveCard}>
-          <Image
-            source={{ uri: item.background_image }}
-            style={[styles.immersiveImage, { height: IMMERSIVE_IMAGE_HEIGHT }]}
-            resizeMode="cover"
-          />
-          <View style={styles.immersiveInfo}>
-            <ThemedText
-              style={styles.immersiveTitle}
-              numberOfLines={2}
-              type="defaultSemiBold"
-            >
-              {item.name}
-            </ThemedText>
-            <View style={styles.detailsRow}>
-              <View style={styles.ratingBadge}>
-                <View style={styles.ratingContainer}>
-                  {Array.from({ length: Math.floor(item.rating) }, (_, i) => (
-                    <ThemedText key={`full-imm-${i}`} style={styles.star}>
-                      ★
-                    </ThemedText>
-                  ))}
-                  {item.rating % 1 >= 0.5 && (
-                    <ThemedText style={styles.halfStar}>★</ThemedText>
-                  )}
-                  {Array.from(
-                    {
-                      length:
-                        5 -
-                        Math.floor(item.rating) -
-                        (item.rating % 1 >= 0.5 ? 1 : 0),
-                    },
-                    (_, i) => (
-                      <ThemedText
-                        key={`empty-imm-${i}`}
-                        style={styles.emptyStar}
-                      >
-                        ☆
-                      </ThemedText>
-                    )
-                  )}
-                </View>
-                <ThemedText style={styles.ratingText} type="default">
+          <View
+            style={[
+              styles.immersiveImageContainer,
+              { height: IMMERSIVE_IMAGE_HEIGHT },
+            ]}
+          >
+            <Image
+              source={{ uri: item.background_image }}
+              style={[
+                styles.immersiveImage,
+                { height: IMMERSIVE_IMAGE_HEIGHT },
+              ]}
+              resizeMode="cover"
+            />
+            <BlurView intensity={28} tint="dark" style={styles.floatingPill}>
+              <View style={styles.pillRow}>
+                <ThemedText style={styles.pillStar}>★</ThemedText>
+                <ThemedText style={styles.pillRatingText} type="default">
                   {item.rating.toFixed(1)}
                 </ThemedText>
+                {item.metacritic > 0 ? (
+                  <ThemedView style={styles.pillMetacritic}>
+                    <ThemedText
+                      style={styles.pillMetacriticText}
+                      type="default"
+                    >
+                      {item.metacritic}
+                    </ThemedText>
+                  </ThemedView>
+                ) : null}
               </View>
-              {item.metacritic > 0 ? (
-                <View style={styles.metacriticBadge}>
-                  <ThemedText style={styles.metacriticText} type="default">
-                    {item.metacritic}
-                  </ThemedText>
+            </BlurView>
+          </View>
+          <View style={styles.immersiveInfo}>
+            <ScrollView
+              style={{ flex: 1 }}
+              contentContainerStyle={styles.immersiveInfoContent}
+              nestedScrollEnabled
+              showsVerticalScrollIndicator={false}
+            >
+              <ThemedText
+                style={styles.immersiveTitle}
+                numberOfLines={2}
+                type="defaultSemiBold"
+              >
+                {item.name}
+              </ThemedText>
+              {platformNames.length > 0 ? (
+                <View style={styles.platformsRow}>
+                  {platformNames.map((name) => (
+                    <ThemedView key={name} style={styles.platformChip}>
+                      <ThemedText
+                        style={styles.platformChipText}
+                        numberOfLines={1}
+                      >
+                        {name}
+                      </ThemedText>
+                    </ThemedView>
+                  ))}
                 </View>
               ) : null}
-            </View>
-            <ThemedText style={styles.releaseDate} type="default">
-              {new Date(item.released).toLocaleDateString("en-US", {
-                year: "numeric",
-                month: "short",
-                day: "numeric",
-              })}
-            </ThemedText>
-            {item.playtime > 0 ? (
-              <ThemedText style={styles.playtime} type="default">
-                {item.playtime}h average playtime
-              </ThemedText>
-            ) : null}
-            {Array.isArray(item.platforms) && item.platforms.length > 0 ? (
-              <ThemedText style={styles.platformsText} numberOfLines={1}>
-                {item.platforms.map((p) => p.platform.name).join(", ")}
-              </ThemedText>
-            ) : null}
-            <View style={styles.statsRow}>
-              {item.ratings_count ? (
-                <ThemedText style={styles.statText}>
-                  Ratings: {item.ratings_count}
-                </ThemedText>
-              ) : null}
-              {item.reviews_text_count ? (
-                <ThemedText style={styles.statText}>
-                  Reviews: {item.reviews_text_count}
-                </ThemedText>
-              ) : null}
-            </View>
-            <View style={styles.statsRow}>
-              {item.added ? (
-                <ThemedText style={styles.statText}>
-                  Added by {item.added}
-                </ThemedText>
-              ) : null}
-              {item.suggestions_count ? (
-                <ThemedText style={styles.statText}>
-                  Suggestions {item.suggestions_count}
-                </ThemedText>
-              ) : null}
-            </View>
-            <View style={styles.statsRow}>
-              {item.esrb_rating?.name ? (
-                <ThemedText style={styles.statText}>
-                  ESRB {item.esrb_rating.name}
-                </ThemedText>
-              ) : null}
-              {item.updated ? (
-                <ThemedText style={styles.statText}>
-                  Updated{" "}
-                  {new Date(item.updated).toLocaleDateString("en-US", {
-                    year: "numeric",
-                    month: "short",
-                    day: "numeric",
-                  })}
-                </ThemedText>
-              ) : null}
-            </View>
+              <View style={styles.mosaicGrid}>
+                {item.ratings_count ? (
+                  <View style={styles.mosaicTile}>
+                    <Ionicons name="star" size={14} color={colors.primary} />
+                    <ThemedText style={styles.mosaicValue} numberOfLines={1}>
+                      {item.ratings_count}
+                    </ThemedText>
+                    <ThemedText style={styles.mosaicLabel} numberOfLines={1}>
+                      Ratings
+                    </ThemedText>
+                  </View>
+                ) : null}
+                {item.reviews_text_count ? (
+                  <View style={styles.mosaicTile}>
+                    <Ionicons
+                      name="chatbubbles"
+                      size={14}
+                      color={colors.text}
+                    />
+                    <ThemedText style={styles.mosaicValue} numberOfLines={1}>
+                      {item.reviews_text_count}
+                    </ThemedText>
+                    <ThemedText style={styles.mosaicLabel} numberOfLines={1}>
+                      Reviews
+                    </ThemedText>
+                  </View>
+                ) : null}
+                {item.added ? (
+                  <View style={styles.mosaicTile}>
+                    <Ionicons name="person-add" size={14} color={colors.text} />
+                    <ThemedText style={styles.mosaicValue} numberOfLines={1}>
+                      {item.added}
+                    </ThemedText>
+                    <ThemedText style={styles.mosaicLabel} numberOfLines={1}>
+                      Added
+                    </ThemedText>
+                  </View>
+                ) : null}
+                {item.suggestions_count ? (
+                  <View style={styles.mosaicTile}>
+                    <Ionicons name="sparkles" size={14} color={colors.text} />
+                    <ThemedText style={styles.mosaicValue} numberOfLines={1}>
+                      {item.suggestions_count}
+                    </ThemedText>
+                    <ThemedText style={styles.mosaicLabel} numberOfLines={1}>
+                      Suggestions
+                    </ThemedText>
+                  </View>
+                ) : null}
+                {item.released ? (
+                  <View style={styles.mosaicTile}>
+                    <Ionicons name="calendar" size={14} color={colors.text} />
+                    <ThemedText style={styles.mosaicValue} numberOfLines={1}>
+                      {new Date(item.released).toLocaleDateString("en-US", {
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </ThemedText>
+                    <ThemedText style={styles.mosaicLabel} numberOfLines={1}>
+                      Release
+                    </ThemedText>
+                  </View>
+                ) : null}
+                {item.esrb_rating?.name ? (
+                  <View style={[styles.mosaicTile, styles.mosaicWide]}>
+                    <Ionicons name="shield" size={14} color={colors.text} />
+                    <ThemedText style={styles.mosaicValue} numberOfLines={1}>
+                      {item.esrb_rating.name}
+                    </ThemedText>
+                    <ThemedText style={styles.mosaicLabel} numberOfLines={1}>
+                      ESRB
+                    </ThemedText>
+                  </View>
+                ) : null}
+              </View>
+            </ScrollView>
           </View>
         </ThemedView>
       </TouchableOpacity>
@@ -365,6 +399,9 @@ export default function GameList({
           { paddingBottom: 20 + safeAreaInsets.bottom + 24 },
           viewMode === "grid"
             ? { paddingHorizontal: GRID_HORIZONTAL_PADDING }
+            : {},
+          viewMode === "immersive"
+            ? { paddingHorizontal: 0, paddingTop: safeAreaInsets.top + 8 }
             : {},
         ]}
         ItemSeparatorComponent={
@@ -562,6 +599,40 @@ const createStyles = (colors: typeof Colors.light | typeof Colors.dark) =>
       fontSize: 12,
       opacity: 0.8,
     },
+    mosaicGrid: {
+      marginTop: 8,
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 8,
+    },
+    mosaicTile: {
+      minWidth: (CARD_WIDTH - 16 * 2 - 8) / 2,
+      flexGrow: 1,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.tertiary,
+      borderRadius: 12,
+      paddingVertical: 10,
+      paddingHorizontal: 12,
+      backgroundColor: colors.background,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    mosaicWide: {
+      minWidth: CARD_WIDTH - 16 * 2,
+    },
+    mosaicValue: {
+      color: colors.text,
+      fontSize: 13,
+      fontWeight: "700",
+      flexShrink: 1,
+    },
+    mosaicLabel: {
+      marginLeft: "auto",
+      color: colors.text,
+      fontSize: 11,
+      opacity: 0.7,
+    },
     separator: {
       height: 16,
     },
@@ -627,15 +698,82 @@ const createStyles = (colors: typeof Colors.light | typeof Colors.dark) =>
       backgroundColor: colors.background,
       flex: 1,
     },
+    immersiveImageContainer: {
+      position: "relative",
+      width: "100%",
+    },
     immersiveImage: {
       width: "100%",
       borderTopLeftRadius: 16,
       borderTopRightRadius: 16,
     },
+    imageCutLayer: {
+      position: "absolute",
+      left: 0,
+      right: 0,
+      bottom: -1,
+      height: 120,
+    },
+    shapeLeft: {
+      position: "absolute",
+      left: -24,
+      bottom: -36,
+      width: 160,
+      height: 160,
+      borderRadius: 160,
+      backgroundColor: colors.background,
+    },
+    shapeRight: {
+      position: "absolute",
+      right: -60,
+      bottom: -64,
+      width: 240,
+      height: 240,
+      borderRadius: 240,
+      backgroundColor: colors.background,
+    },
+    floatingPill: {
+      position: "absolute",
+      top: 12,
+      left: 12,
+      borderRadius: 999,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      overflow: "hidden",
+    },
+    pillRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    pillStar: {
+      color: colors.primary,
+      fontSize: 12,
+    },
+    pillRatingText: {
+      color: colors.text,
+      fontSize: 12,
+      fontWeight: "600",
+    },
+    pillMetacritic: {
+      borderRadius: 999,
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      backgroundColor: colors.success,
+    },
+    pillMetacriticText: {
+      color: colors.text,
+      fontSize: 12,
+      fontWeight: "600",
+    },
     immersiveInfo: {
       padding: 16,
       gap: 8,
       flex: 1,
+    },
+    immersiveInfoContent: {
+      paddingBottom: 8,
+      gap: 8,
     },
     immersiveTitle: {
       fontSize: 20,
@@ -643,6 +781,23 @@ const createStyles = (colors: typeof Colors.light | typeof Colors.dark) =>
       textShadowColor: colors.background,
       textShadowOffset: { width: 0, height: 1 },
       textShadowRadius: 6,
+    },
+    platformsRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 8,
+    },
+    platformChip: {
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.tertiary,
+      borderRadius: 999,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      backgroundColor: colors.background,
+    },
+    platformChipText: {
+      color: colors.text,
+      fontSize: 11,
     },
     statsRow: {
       flexDirection: "row",

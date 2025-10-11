@@ -79,6 +79,7 @@ function GameCard({ game, onPress }: GameCardProps) {
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
+
     return date.toLocaleDateString("en-US", {
       year: "numeric",
       month: "short",
@@ -322,26 +323,50 @@ export default function GameList({
                     </ThemedText>
                   </View>
                 ) : null}
-                {item.added ? (
-                  <View style={styles.mosaicTile}>
-                    <Ionicons name="person-add" size={14} color={colors.text} />
-                    <ThemedText style={styles.mosaicValue} numberOfLines={1}>
-                      {item.added}
-                    </ThemedText>
-                    <ThemedText style={styles.mosaicLabel} numberOfLines={1}>
-                      Added
-                    </ThemedText>
-                  </View>
-                ) : null}
-                {item.suggestions_count ? (
-                  <View style={styles.mosaicTile}>
-                    <Ionicons name="sparkles" size={14} color={colors.text} />
-                    <ThemedText style={styles.mosaicValue} numberOfLines={1}>
-                      {item.suggestions_count}
-                    </ThemedText>
-                    <ThemedText style={styles.mosaicLabel} numberOfLines={1}>
-                      Suggestions
-                    </ThemedText>
+                {item.added || item.suggestions_count ? (
+                  <View style={styles.mosaicRow}>
+                    {item.added ? (
+                      <View style={[styles.mosaicTile, styles.mosaicHalf]}>
+                        <Ionicons
+                          name="person-add"
+                          size={14}
+                          color={colors.text}
+                        />
+                        <ThemedText
+                          style={styles.mosaicValue}
+                          numberOfLines={1}
+                        >
+                          {item.added}
+                        </ThemedText>
+                        <ThemedText
+                          style={styles.mosaicLabel}
+                          numberOfLines={1}
+                        >
+                          Added
+                        </ThemedText>
+                      </View>
+                    ) : null}
+                    {item.suggestions_count ? (
+                      <View style={[styles.mosaicTile, styles.mosaicHalf]}>
+                        <Ionicons
+                          name="sparkles"
+                          size={14}
+                          color={colors.text}
+                        />
+                        <ThemedText
+                          style={styles.mosaicValue}
+                          numberOfLines={1}
+                        >
+                          {item.suggestions_count}
+                        </ThemedText>
+                        <ThemedText
+                          style={styles.mosaicLabel}
+                          numberOfLines={1}
+                        >
+                          Suggestions
+                        </ThemedText>
+                      </View>
+                    ) : null}
                   </View>
                 ) : null}
                 {item.released ? (
@@ -620,6 +645,14 @@ const createStyles = (colors: typeof Colors.light | typeof Colors.dark) =>
     },
     mosaicWide: {
       minWidth: CARD_WIDTH - 16 * 2,
+    },
+    mosaicRow: {
+      width: "100%",
+      flexDirection: "row",
+      gap: 8,
+    },
+    mosaicHalf: {
+      flex: 1,
     },
     mosaicValue: {
       color: colors.text,

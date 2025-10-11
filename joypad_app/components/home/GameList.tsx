@@ -16,6 +16,7 @@ import { Game } from "@/models/Game";
 import { GameListView } from "@/types/ui/GameList";
 import { Ionicons } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
+import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ThemedText } from "../ThemedText";
 import { ThemedView } from "../ThemedView";
@@ -31,7 +32,7 @@ const GRID_TILE_WIDTH = Math.floor(
     GRID_COLUMNS
 );
 const IMMERSIVE_GAP = 12;
-const IMMERSIVE_CARD_HEIGHT = Math.round(height * 0.69);
+const IMMERSIVE_CARD_HEIGHT = height - 290;
 const IMMERSIVE_IMAGE_HEIGHT = Math.round(IMMERSIVE_CARD_HEIGHT * 0.48);
 
 interface GameListProps {
@@ -139,7 +140,7 @@ export default function GameList({
   onGamePress,
   onEndReached,
   isFetchingMore = false,
-  viewMode = "list",
+  viewMode = "immersive",
 }: GameListProps & { viewMode?: GameListView }) {
   const colors = useColors();
   const styles = createStyles(colors);
@@ -220,8 +221,15 @@ export default function GameList({
 
   const renderImmersiveItem = ({ item }: { item: Game; index: number }) => {
     const platformNames = Array.isArray(item.platforms)
-      ? item.platforms.map((p) => p.platform.name).slice(0, 4)
+      ? item.platforms.map((p) => p.platform.name)
       : [];
+
+    const uniquePlatformNames = platformNames.filter((name, index) => {
+      return platformNames.indexOf(name) === index;
+    });
+
+    const namesToShow = uniquePlatformNames.slice(0, 3);
+    const hiddenCount = uniquePlatformNames.length - namesToShow.length;
 
     return (
       <TouchableOpacity
@@ -267,6 +275,40 @@ export default function GameList({
                 ) : null}
               </View>
             </BlurView>
+
+            <View style={styles.immersiveGradientOverlay}>
+              <LinearGradient
+                colors={["transparent", colors.background]}
+                start={{ x: 0.5, y: 0 }}
+                end={{ x: 0.5, y: 1 }}
+                style={StyleSheet.absoluteFillObject}
+              />
+
+              {platformNames.length > 0 ? (
+                <View style={styles.platformsRow}>
+                  {namesToShow.map((name) => (
+                    <ThemedView key={name} style={styles.platformChip}>
+                      <ThemedText
+                        style={styles.platformChipText}
+                        numberOfLines={1}
+                      >
+                        {name}
+                      </ThemedText>
+                    </ThemedView>
+                  ))}
+                  {hiddenCount > 0 ? (
+                    <ThemedView key="more" style={styles.platformChip}>
+                      <ThemedText
+                        style={styles.platformChipText}
+                        numberOfLines={1}
+                      >
+                        {`+${hiddenCount}`}
+                      </ThemedText>
+                    </ThemedView>
+                  ) : null}
+                </View>
+              ) : null}
+            </View>
           </View>
           <View style={styles.immersiveInfo}>
             <ScrollView
@@ -282,20 +324,6 @@ export default function GameList({
               >
                 {item.name}
               </ThemedText>
-              {platformNames.length > 0 ? (
-                <View style={styles.platformsRow}>
-                  {platformNames.map((name) => (
-                    <ThemedView key={name} style={styles.platformChip}>
-                      <ThemedText
-                        style={styles.platformChipText}
-                        numberOfLines={1}
-                      >
-                        {name}
-                      </ThemedText>
-                    </ThemedView>
-                  ))}
-                </View>
-              ) : null}
               <View style={styles.mosaicGrid}>
                 {item.ratings_count ? (
                   <View style={styles.mosaicTile}>
@@ -470,18 +498,25 @@ const createStyles = (colors: typeof Colors.light | typeof Colors.dark) =>
     },
     rowContainer: {
       flexDirection: "row",
-      alignItems: "center",
+      alignItems: "stretch",
       gap: 12,
       padding: 10,
       borderRadius: 12,
       borderWidth: 1,
       borderColor: colors.tertiary,
       backgroundColor: colors.background,
+      overflow: "hidden",
     },
     rowImage: {
-      width: 72,
-      height: 72,
-      borderRadius: 10,
+      alignSelf: "stretch",
+      minHeight: 72,
+      aspectRatio: 1,
+      borderTopLeftRadius: 0,
+      borderBottomLeftRadius: 0,
+      borderTopRightRadius: 0,
+      borderBottomRightRadius: 10,
+      marginLeft: -10,
+      marginVertical: -10,
     },
     rowContent: {
       flex: 1,
@@ -562,7 +597,7 @@ const createStyles = (colors: typeof Colors.light | typeof Colors.dark) =>
     ratingBadge: {
       flexDirection: "row",
       alignItems: "center",
-      paddingHorizontal: 8,
+      paddingHorizontal: 0,
       paddingVertical: 4,
       borderRadius: 12,
       gap: 4,
@@ -774,6 +809,17 @@ const createStyles = (colors: typeof Colors.light | typeof Colors.dark) =>
       paddingVertical: 8,
       overflow: "hidden",
     },
+    immersiveGradientOverlay: {
+      position: "absolute",
+      left: 0,
+      right: 0,
+      bottom: 0,
+      height: 96,
+      paddingHorizontal: 16,
+      paddingBottom: 10,
+      justifyContent: "flex-end",
+    },
+
     pillRow: {
       flexDirection: "row",
       alignItems: "center",

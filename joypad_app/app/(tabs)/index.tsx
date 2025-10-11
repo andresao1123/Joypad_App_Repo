@@ -18,7 +18,7 @@ export default function HomeScreen() {
   const [isOrderingVisible, setIsOrderingVisible] = useState(false);
   const [filters, setFilters] = useState<RawgFilters>({});
   const [isFiltersVisible, setIsFiltersVisible] = useState(false);
-  const [viewMode, setViewMode] = useState<GameListView>("list");
+  const [viewMode, setViewMode] = useState<GameListView>("immersive");
   const [isViewModeVisible, setIsViewModeVisible] = useState(false);
 
   const {

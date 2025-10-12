@@ -1,6 +1,7 @@
 // import UserProfile from "@/components/profile/UserProfile"; // component to get data from API example can be change later
 import { UserContext } from "@/contexts/userContext";
 import { useProfile } from "@/hooks/api/useProfile";
+import useColors from "@/hooks/useColors";
 import { Feather, Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useContext } from "react";
@@ -17,6 +18,9 @@ import {
 export default function ProfileMenuScreen() {
   const { user, loading, imageUrl } = useProfile();
   const { logOut } = useContext(UserContext);
+  const colors = useColors();
+  const styles = styleCSS(colors);
+
 
   const handleLogoutPress = async () => {
     await logOut();
@@ -97,7 +101,7 @@ export default function ProfileMenuScreen() {
 
         <View style={styles.action}>
           <View style={styles.circle}>
-            <Feather name="plus" size={24} color="#fff" />
+            <Feather name="plus" size={24} color={colors.tint}/>
           </View>
           <Text style={styles.label}>Add</Text>
         </View>
@@ -107,7 +111,7 @@ export default function ProfileMenuScreen() {
           onPress={() => router.push("/profile/notification")}
         >
           <View style={styles.circle}>
-            <Ionicons name="notifications-outline" size={24} color="#fff" />
+            <Ionicons name="notifications-outline" size={24} color={colors.tint} />
           </View>
           <Text style={styles.label}>Notifications</Text>
         </Pressable>
@@ -117,21 +121,21 @@ export default function ProfileMenuScreen() {
           onPress={() => router.push("/profile/updateProfile")}
         >
           <View style={styles.circle}>
-            <Feather name="edit-3" size={20} color="#ffffffff" />
+            <Feather name="edit-3" size={20} color={colors.tint} />
           </View>
           <Text style={styles.label}>Edit Profile</Text>
         </Pressable>
 
         <View style={styles.action}>
           <View style={styles.circle}>
-            <MaterialIcons name="feedback" size={24} color="#fff" />
+            <MaterialIcons name="feedback" size={24} color={colors.tint} />
           </View>
           <Text style={styles.label}>Feedback</Text>
         </View>
 
         <Pressable style={styles.action} onPress={handleLogoutPress}>
           <View style={styles.circle}>
-            <Feather name="log-out" size={24} color="#EF4444" />
+            <Feather name="log-out" size={24} color={colors.error} />
           </View>
           <Text style={styles.label}>Log out</Text>
         </Pressable>
@@ -140,7 +144,7 @@ export default function ProfileMenuScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styleCSS = (colors: ReturnType<typeof useColors>) =>  StyleSheet.create({
   screen: { flex: 1, flexDirection: "row", padding: 16 },
   left: {
     flex: 1,
@@ -153,7 +157,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#e5e7eb",
+    borderColor: colors.borderColor,
     backgroundColor: "white",
   },
   bold: { fontWeight: "700" },
@@ -167,19 +171,19 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: "#2d2c2cff",
+    backgroundColor: colors.background,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
   },
 
-  label: { fontSize: 12, color: "#777" },
+  label: { fontSize: 12, color: colors.label },
 
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
 
   avatar: { width: 100, height: 100 },
   avatarPlaceholder: {
-    backgroundColor: "#6B7280",
+    backgroundColor: colors.avaPlaceholder,
     alignItems: "center",
     justifyContent: "center",
   },

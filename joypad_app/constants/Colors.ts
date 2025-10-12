@@ -31,7 +31,20 @@ export const Colors = {
     tabIconSelected: tintColorLight,
     avaPlaceholder: "#6B7280",
     borderColor: "#e5e7eb",
-    
+    avaBorderColor: "#1F2937",
+    avaText: "#9CA3AF",
+
+    surface: "#111827",
+    surfaceBorder: "#1F2937",
+    textMuted: "#6B7280",
+    textSecondary: "#E5E7EB",
+    iconSubtle: "#9CA3AF",
+    onPrimary: "#111827",
+    dangerBg: "#1B1111",
+    dangerBorder: "#7F1D1D",
+    dangerText: "#FEE2E2",
+    labelMuted: "#9CA3AF",
+
   },
   dark: {
     primary,
@@ -42,14 +55,29 @@ export const Colors = {
     success,
     borderColor: "#e5e7eb",
     text: "#fff",
-    background: "#151718",
+    background: "#000",
     btnBackgroundColor: "#2d2c2cff",
     tint: tintColorDark,
     label: "#777",
     icon: "#9BA1A6",
     tabIconDefault: "#9BA1A6",
     tabIconSelected: tintColorDark,
-    avaPlaceholder: "#6B7280"
+
+    avaPlaceholder: "#6B7280",
+    avaBorderColor: "#1F2937",
+    avaText: "#9CA3AF",
+    
+    
+    surface: "#111827",
+    surfaceBorder: "#1F2937",
+    textMuted: "#6B7280",
+    textSecondary: "#E5E7EB",
+    iconSubtle: "#9CA3AF",
+    onPrimary: "#111827",
+    dangerBg: "#1B1111",
+    dangerBorder: "#7F1D1D",
+    dangerText: "#FEE2E2",
+    labelMuted: "#9CA3AF",
 
   },
 };

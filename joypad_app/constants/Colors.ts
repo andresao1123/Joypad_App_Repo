@@ -25,10 +25,13 @@ export const Colors = {
     text: "#fff",
     background: "#000",
     tint: tintColorLight,
-
+    label: "#777",
     icon: "#687076",
     tabIconDefault: "#687076",
     tabIconSelected: tintColorLight,
+    avaPlaceholder: "#6B7280",
+    borderColor: "#e5e7eb",
+    
   },
   dark: {
     primary,
@@ -37,12 +40,16 @@ export const Colors = {
 
     error,
     success,
-
+    borderColor: "#e5e7eb",
     text: "#fff",
     background: "#151718",
+    btnBackgroundColor: "#2d2c2cff",
     tint: tintColorDark,
+    label: "#777",
     icon: "#9BA1A6",
     tabIconDefault: "#9BA1A6",
     tabIconSelected: tintColorDark,
+    avaPlaceholder: "#6B7280"
+
   },
 };

@@ -11,6 +11,7 @@ import {
 } from "../helpers/sendgrid";
 import SocketManager from "../helpers/webSockets";
 import { VerificationCode } from "../models/verification_code";
+import { Settings } from "../models/settings";
 
 export const registerUser = async (req: Request, res: Response) => {
   const { user } = req.body;
@@ -47,6 +48,13 @@ export const registerUser = async (req: Request, res: Response) => {
       }
     );
 
+    const settings = await Settings.create(
+      {
+        user_id: newUser.id,
+      },
+      { transaction: t }
+    );
+
     await t.commit();
     transactionCommitted = true;
 
@@ -73,6 +81,7 @@ export const registerUser = async (req: Request, res: Response) => {
     } else if (newUser) {
       try {
         await Profile.destroy({ where: { user_id: newUser.id } });
+        await Settings.destroy({ where: { user_id: newUser.id } });
         await User.destroy({ where: { id: newUser.id } });
       } catch (dbCleanupError) {
         console.error("Failed to delete DB user after commit:", dbCleanupError);
@@ -173,6 +182,13 @@ export const login = async (req: Request, res: Response) => {
       include: [{ model: Profile, as: "profile" }],
     });
 
+    var userSettings = await Settings.findOne({ where: { user_id: user!.id } });
+    if (!userSettings) {
+      const userSettings = await Settings.create({
+        user_id: user!.id,
+      });
+    }
+
     res.status(200).json({
       success: true,
       user: user!.toJSON(),
@@ -213,7 +229,7 @@ export const requestRecoverPassword = async (req: Request, res: Response) => {
       where: { user_id: user.id, active: true },
     });
 
-    if(previousActiveCode){
+    if (previousActiveCode) {
       await previousActiveCode.destroy();
     }
 
@@ -303,8 +319,9 @@ export const VerifyCode = async (req: Request, res: Response) => {
       });
     }
 
-
-    const user = await User.findByPk(record.user_id, { include: [{ model: Profile, as: "profile" }] });
+    const user = await User.findByPk(record.user_id, {
+      include: [{ model: Profile, as: "profile" }],
+    });
 
     await record.update({ active: false });
 
@@ -312,10 +329,11 @@ export const VerifyCode = async (req: Request, res: Response) => {
 
     await record.destroy();
 
-
-    res
-      .status(200)
-      .json({ success: true, message: "Code verified successfully", user_id: user?.id});
+    res.status(200).json({
+      success: true,
+      message: "Code verified successfully",
+      user_id: user?.id,
+    });
   } catch (error) {
     console.error("Code verification error:", error);
     res.status(500).json({ success: false, message: "Internal server error" });

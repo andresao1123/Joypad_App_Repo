@@ -14,6 +14,7 @@ import dotenv from "dotenv";
 import { WishlistGame } from "./models/wishlist_game";
 import mysql2 from "mysql2";
 import { VerificationCode } from "./models/verification_code";
+import { Metadata } from "./models/metadata";
 
 dotenv.config();
 
@@ -59,7 +60,8 @@ const models = {
   Answers: Answer.initModel(sequelize),
   Wishlist: Wishlist.initModel(sequelize),
   WishlistGame: WishlistGame.initModel(sequelize),
-  VerificationCode: VerificationCode.initModel(sequelize)
+  VerificationCode: VerificationCode.initModel(sequelize),
+  Metadata: Metadata.initModel(sequelize),
 };
 
 // setup associations

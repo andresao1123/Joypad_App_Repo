@@ -11,10 +11,15 @@ import { corsMiddleware } from "./middleware/corsMiddleware";
 import http from "http";
 import SocketManager from "./helpers/webSockets";
 import { userRoutes } from "./routes/user_routes";
+import { syncGamesStores } from "./controllers/games_controller";
+import path from "path";
+import { settingsRoutes } from "./routes/settings_routes";
 
 dotenv.config();
 
 const app = express();
+const publicPath = path.join(__dirname, "../public");
+app.use("/public", express.static(publicPath));
 
 const PORT = process.env.PORT || 3000;
 
@@ -83,7 +88,8 @@ const routes = [
   { path: "/test", handler: testRoutes },
   { path: "/games", handler: gamesRoutes },
   { path: "/auth", handler: authRoutes },
-  { path: "/user", handler: userRoutes }
+  { path: "/user", handler: userRoutes },
+  { path: "/settings", handler: settingsRoutes }
 ];
 
 const apiRouter = Router();
@@ -95,4 +101,14 @@ app.get("/", (req: Request, res: Response) => {
 
 server.listen(PORT, () => {
   console.log(`Joypad API corriendo en http://localhost:${PORT}`);
+
+  
+  (async () => {
+    try {
+      await syncGamesStores();
+      console.log("Stores synchronized successfully.");
+    } catch (error) {
+      console.error("error while synchronizing the stores: ", error);
+    }
+  })();
 });

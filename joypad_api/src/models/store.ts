@@ -7,17 +7,16 @@ export interface StoresAttributes {
   logo_url: string;
 }
 
-type StoresCreationAttributes = Optional<StoresAttributes, "id">;
-
-export class Store extends Model<StoresAttributes, StoresCreationAttributes> implements StoresAttributes {
+export class Store extends Model<StoresAttributes> implements StoresAttributes {
   declare id: number;
   declare name: string;
   declare domain: string;
   declare logo_url: string;
+  declare game_url?: string;
 
   static initModel(sequelize: Sequelize): typeof Store {
     Store.init({
-      id: { type: DataTypes.BIGINT.UNSIGNED, autoIncrement: true, primaryKey: true },
+      id: { type: DataTypes.BIGINT.UNSIGNED, autoIncrement: false, primaryKey: true },
       name: { type: DataTypes.STRING(255), allowNull: false },
       domain: { type: DataTypes.TEXT, allowNull: false },
       logo_url: { type: DataTypes.TEXT, allowNull: false },

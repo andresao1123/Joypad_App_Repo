@@ -86,7 +86,6 @@ export const updateProfile = async (req: Request, res: Response) => {
       user.profile.profile_photo !== "" &&
       profile_picture
     ) {
-      // If there's an existing profile picture and a new one is uploaded, replace it
       await deleteImageFromB2(user.profile.profile_photo);
       newProfilePictureUrl = await uploadImageToB2(profile_picture);
     }

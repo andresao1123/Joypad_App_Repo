@@ -7,6 +7,7 @@ export interface Settings {
   dark_mode: boolean | null;
   preferred_stores: string | null;
   custom_store_notification: boolean;
+  otp_on:boolean;
   created_at: Date;
   updated_at: Date;
   user: User;

@@ -8,11 +8,24 @@ export interface SettingsAttributes {
   dark_mode: boolean | null;
   preferred_stores: string | null;
   custom_store_notification: boolean;
+  otp_on: boolean;
+  saved_devices: string | null;
   created_at: Date;
   updated_at: Date;
 }
 
-type SettingsCreationAttributes = Optional<SettingsAttributes, "id">;
+type SettingsCreationAttributes = Optional<
+  SettingsAttributes,
+  | "id"
+  | "custom_store_notification"
+  | "otp_on"
+  | "created_at"
+  | "updated_at"
+  | "allow_notifications"
+  | "dark_mode"
+  | "preferred_stores"
+  | "saved_devices"
+>;
 
 export class Settings
   extends Model<SettingsAttributes, SettingsCreationAttributes>
@@ -26,6 +39,8 @@ export class Settings
   declare custom_store_notification: boolean;
   declare created_at: Date;
   declare updated_at: Date;
+  declare otp_on: boolean;
+  declare saved_devices: string | null;
   declare user: User;
 
   static initModel(sequelize: Sequelize): typeof Settings {
@@ -37,12 +52,35 @@ export class Settings
           primaryKey: true,
         },
         user_id: { type: DataTypes.STRING(255), allowNull: false },
-        allow_notifications: { type: DataTypes.BOOLEAN, allowNull: true },
-        dark_mode: { type: DataTypes.BOOLEAN, allowNull: true },
-        preferred_stores: { type: DataTypes.TEXT, allowNull: true },
+        allow_notifications: {
+          type: DataTypes.BOOLEAN,
+          allowNull: true,
+          defaultValue: false,
+        },
+        dark_mode: {
+          type: DataTypes.BOOLEAN,
+          allowNull: true,
+          defaultValue: false,
+        },
+        preferred_stores: {
+          type: DataTypes.TEXT,
+          allowNull: true,
+          defaultValue: null,
+        },
         custom_store_notification: {
           type: DataTypes.BOOLEAN,
           allowNull: false,
+          defaultValue: false,
+        },
+        otp_on: {
+          type: DataTypes.BOOLEAN,
+          allowNull: false,
+          defaultValue: false,
+        },
+        saved_devices: {
+          type: DataTypes.TEXT,
+          allowNull: true,
+          defaultValue: null,
         },
         created_at: { type: DataTypes.DATE, allowNull: false },
         updated_at: { type: DataTypes.DATE, allowNull: false },

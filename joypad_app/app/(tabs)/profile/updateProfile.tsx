@@ -141,14 +141,6 @@ export default function UpdateProfileScreen() {
     );
   }
   
-  if (loading || saving) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator />
-      </View>
-    );
-  }
-  
 return (
     <ScrollView 
       style={{ flex: 1, backgroundColor: colors.background }} 
@@ -243,6 +235,8 @@ return (
           hitSlop={8}
         >
           {saving ? (
+            <ActivityIndicator color={colors.onPrimary} />
+          ) : loading ? (
             <ActivityIndicator color={colors.onPrimary} />
           ) : (
             <Text style={styles.btnPrimaryText}>Save</Text>

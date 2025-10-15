@@ -91,7 +91,9 @@ export default function ProfileMenuScreen() {
             ) : (
               <View style={[styles.avatar, styles.avatarPlaceholder]}>
                 <Text style={{ fontSize: 20, color: "white" }}>
-                  {user?.profile?.username[0].toUpperCase()}
+                  {(user?.profile?.username ?? "").trim()?.[0]?.toUpperCase()
+                    ?? user?.email?.[0]?.toUpperCase()
+                    ?? "U"}
                 </Text>
               </View>
             )}

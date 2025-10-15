@@ -67,7 +67,6 @@ export const Colors = {
     avaBorderColor: "#1F2937",
     avaText: "#9CA3AF",
     
-    
     surface: "#111827",
     surfaceBorder: "#1F2937",
     textMuted: "#6B7280",

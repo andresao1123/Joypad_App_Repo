@@ -23,11 +23,9 @@ export type Profile = {
 export type ProfileInput = {
   username: string;
   birthday: Date;
-  sex: string;
+  // sex: string;
   profile_photo: string;
   phone: string;
-  updated_at: string;
-  profile_completed: boolean;
 }; 
 
 // data when update, only allow modify field

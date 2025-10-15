@@ -9,9 +9,6 @@ export function useProfile(){
   //check if profile available or not
   const hasInit = useMemo(() => Boolean(user?.profile), [user?.profile]);
 
-
-  // const [profile, setProfile] = useState<Profile | null>(hasInit);
-
   const [loading, setLoading] = useState(!hasInit);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,13 +69,23 @@ export function useProfile(){
     setSaving(true);
     setError(null);
     try {
-      const data = await updateProfile(input);
-      //setProfile(data);
+      const data: any = await updateProfile(input);
+      const patchProfile = data?.profile ?? data;
+
       if (user) {
-        const next: any = { ...user, profile: data };
-         setUser(next);
-      }
-      return data;
+        const nextUser: any = {
+          ...user,
+          ...(data.email ? { email: data.email } : null),
+          ...(data.verified != null ? { verified: data.verified } : null),
+          ...(data.profile_completed != null ? { profile_completed: data.profile_completed } : null),
+          profile: {
+            ...(user as any).profile,
+            ...patchProfile,
+          },
+        };
+        setUser(nextUser);
+    }
+    return patchProfile;
     } catch (e: any) {
       setError(e?.message ?? "Failed to update profile");
       throw e;

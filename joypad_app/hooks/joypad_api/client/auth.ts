@@ -91,7 +91,9 @@ export function isTokenValid(): boolean {
 
 export async function authenticatedFetch(
   url: string,
-  options: Omit<RequestInit, "body"> & { body?: any } = {}
+  options: (Omit<RequestInit, "body"> & { body?: any }) & {
+    returnRaw?: boolean;
+  } = {}
 ) {
   const token = await fetchToken();
 
@@ -137,7 +139,6 @@ export async function authenticatedFetch(
     body,
   };
 
-
   const response = await fetch(host + url, authenticatedOptions);
 
   if (response.status === 401 || response.status === 403) {
@@ -150,11 +151,12 @@ export async function authenticatedFetch(
     };
 
     const retryResponse = await fetch(host + url, authenticatedOptions);
+    if (options.returnRaw) return retryResponse;
     const data = await retryResponse.json();
     return data;
   }
+  if (options.returnRaw) return response;
   const data = await response.json();
-
   return data;
 }
 

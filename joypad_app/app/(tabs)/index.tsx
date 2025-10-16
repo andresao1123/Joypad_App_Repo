@@ -10,6 +10,7 @@ import { Game } from "@/models/Game";
 import { RawgFilters, RawgOrdering } from "@/types/api/Games";
 import { GameListView } from "@/types/ui/GameList";
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
@@ -36,7 +37,12 @@ export default function HomeScreen() {
     data?.pages.flatMap((page) => page.results) ?? [];
 
   const handleGamePress = (game: Game) => {
-    console.log("Game pressed:", game.name);
+    console.log("[Home] onGamePress: navigating", {
+      id: game.id,
+      name: game.name,
+    });
+
+    router.push({ pathname: "/game/[id]", params: { id: String(game.id) } });
   };
 
   return (

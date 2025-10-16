@@ -105,11 +105,11 @@ export const getStores = async (req: Request, res: Response) => {
 };
 
 export const getGameDetails = async (req: Request, res: Response) => {
-  const { gameId } = req.body;
+  const { gameId } = req.query;
   if (!gameId || typeof gameId !== "string") {
     return res.status(400).json({
       success: false,
-      message: "gameId query parameter is required",
+      message: "gameId parameter is required",
     });
   }
 

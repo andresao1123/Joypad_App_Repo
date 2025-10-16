@@ -7,4 +7,4 @@ export const gamesRoutes = Router();
 gamesRoutes.get("/get_games",authenticateToken,useGamesApi)
 gamesRoutes.get("/get_games_details",authenticateToken,getGameDetails)
 gamesRoutes.get("/get_stores",authenticateToken,getStores)
-gamesRoutes.get("/search",authenticateToken,searchOrFilterGames)
+gamesRoutes.post("/search",authenticateToken,searchOrFilterGames)

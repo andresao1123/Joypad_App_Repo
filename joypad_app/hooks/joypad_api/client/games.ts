@@ -5,9 +5,8 @@ export async function getGameDetails(gameId: number | string) {
   console.log("[getGameDetails] Request:", url, { gameId });
 
   try {
-    const response = await authenticatedFetch(url, {
+    const response = await authenticatedFetch(`${url}?gameId=${String(gameId)}`, {
       method: "GET",
-      body: { gameId: String(gameId) },
       returnRaw: true,
     });
 

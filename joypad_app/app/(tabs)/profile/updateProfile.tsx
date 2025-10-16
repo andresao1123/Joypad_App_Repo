@@ -17,6 +17,7 @@ import {
   TextInput,
   View
 } from "react-native";
+import { hideMessage, showMessage } from "react-native-flash-message";
 
 
 const AVATAR_SIZE = 96;
@@ -27,6 +28,7 @@ export default function UpdateProfileScreen() {
   const styles = styleCSS(colors);
   
   const { user, loading, saving, imageUrl, save, refresh} = useProfile();
+  const [ success, setSuccess ] = useState(false);
   
   const [username, setUsername] = useState("");
   const [birthday, setBirthday] = useState(""); // yyyy-mm-dd
@@ -103,6 +105,7 @@ export default function UpdateProfileScreen() {
   }, []);
 
   const onSave = useCallback(async () => {
+    if (saving || success) return;        
     if (!userId) {
       Alert.alert("Error", "User ID is missing.");
       return;
@@ -119,6 +122,8 @@ export default function UpdateProfileScreen() {
     }
 
     try {
+      //set the success state to false
+      setSuccess(false);
       await save({
         user_id: userId,
         username: username.trim(),
@@ -128,18 +133,55 @@ export default function UpdateProfileScreen() {
       } as any);
 
       refresh();
-      Alert.alert(
-        "Success",
-        "Profile update successfully",
-        [
-          {text: "OK", onPress: () => router.back()}, //return to previous page 
-        ]
-      );
-      
+      setSuccess(true);
+      showMessage({
+        message: "Profile updated",
+        description: "Your changes were saved.",
+        autoHide: false,
+        type: "default",            
+        backgroundColor: colors.background, 
+        color: "#fff",
+        titleStyle: {               //title style
+          fontSize: 17,
+          fontWeight: "600",
+        },
+        textStyle: {                // content style
+          fontSize: 14,
+          color: colors.label,
+          marginTop: 2,
+        },
+        style: {                    // bubblt
+          width: 300,
+          borderRadius: 14,
+          paddingVertical: 14,
+          paddingHorizontal: 14,
+          shadowColor: colors.background,
+          shadowOpacity: 0.25,
+          shadowRadius: 12,
+          shadowOffset: { width: 0, height: 6 },
+          elevation: 12,
+        },
+        icon: "none", 
+        renderCustomContent: () => (
+          <Text
+            onPress={() => { hideMessage(); router.back(); }}
+            style={{
+              marginTop: 10,
+              color: colors.text,
+              fontWeight: "600",
+              fontSize: 16,
+              alignSelf: "flex-start",
+          }}
+    >
+      OK
+    </Text>
+        ),
+      });
     } catch (e: any) {
       Alert.alert("Update failed", e?.message ?? "Unknown error");
+      setSuccess(true);
     }
-  }, [userId, username, birthday, phone, pickedImage, save, refresh]);
+  }, [userId, username, birthday, phone, pickedImage, save, refresh, colors.success, colors.text]);
 
   if (!user) {
     return (
@@ -240,6 +282,7 @@ return (
           ]}
           accessibilityRole="button"
           accessibilityLabel="Save profile"
+          accessibilityState={{ disabled: success }}
           hitSlop={8}
         >
           {saving ? (

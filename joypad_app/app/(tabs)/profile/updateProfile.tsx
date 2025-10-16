@@ -3,6 +3,7 @@ import useColors from "@/hooks/useColors";
 import { Feather } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import * as ImagePicker from "expo-image-picker";
+import { router } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -127,7 +128,14 @@ export default function UpdateProfileScreen() {
       } as any);
 
       refresh();
-      Alert.alert("Success", "Profile updated.");
+      Alert.alert(
+        "Success",
+        "Profile update successfully",
+        [
+          {text: "OK", onPress: () => router.back()}, //return to previous page 
+        ]
+      );
+      
     } catch (e: any) {
       Alert.alert("Update failed", e?.message ?? "Unknown error");
     }

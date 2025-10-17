@@ -44,7 +44,7 @@ export const Colors = {
     dangerBorder: "#7F1D1D",
     dangerText: "#FEE2E2",
     labelMuted: "#9CA3AF",
-
+    overlay: "#0000007F",
   },
   dark: {
     primary,
@@ -66,7 +66,7 @@ export const Colors = {
     avaPlaceholder: "#6B7280",
     avaBorderColor: "#1F2937",
     avaText: "#9CA3AF",
-    
+
     surface: "#111827",
     surfaceBorder: "#1F2937",
     textMuted: "#6B7280",
@@ -77,6 +77,6 @@ export const Colors = {
     dangerBorder: "#7F1D1D",
     dangerText: "#FEE2E2",
     labelMuted: "#9CA3AF",
-
+    overlay: "#0000007F",
   },
 };

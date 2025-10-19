@@ -98,18 +98,20 @@ export default function ProfileMenuScreen() {
               </View>
             )}
           </View>
-          <Text style={styles.label}>{user?.profile?.username}</Text>
         </View>
 
-        <View style={styles.action}>
+        {/* <View style={styles.action}>
           <View style={styles.circle}>
             <Feather name="plus" size={24} color={colors.tint}/>
           </View>
           <Text style={styles.label}>Add</Text>
-        </View>
+        </View> */}
 
         <Pressable
-          style={styles.action}
+          style={({ pressed }) => [
+            styles.action,
+            pressed && styles.btnPressed,
+          ]}
           onPress={() => router.push("/profile/notification")}
         >
           <View style={styles.circle}>
@@ -119,7 +121,10 @@ export default function ProfileMenuScreen() {
         </Pressable>
 
         <Pressable
-          style={styles.action}
+          style={({ pressed }) => [
+            styles.action,
+            pressed && styles.btnPressed,
+          ]}
           onPress={() => router.push("/profile/updateProfile")}
         >
           <View style={styles.circle}>
@@ -135,7 +140,12 @@ export default function ProfileMenuScreen() {
           <Text style={styles.label}>Feedback</Text>
         </View>
 
-        <Pressable style={styles.action} onPress={handleLogoutPress}>
+        <Pressable 
+          style={({ pressed }) => [
+            styles.action,
+            pressed && styles.btnPressed,
+          ]}
+          onPress={handleLogoutPress}>
           <View style={styles.circle}>
             <Feather name="log-out" size={24} color={colors.error} />
           </View>
@@ -173,7 +183,7 @@ const styleCSS = (colors: ReturnType<typeof useColors>) =>  StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: colors.background,
+    backgroundColor: colors.avaBorderColor,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
@@ -189,4 +199,7 @@ const styleCSS = (colors: ReturnType<typeof useColors>) =>  StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+
+  btnPressed: { opacity: 0.75, transform: [{ scale: 0.98 }] },
+  btnDisabled: { opacity: 0.5 },
 });

@@ -1,3 +1,4 @@
+import { useProfile } from "@/hooks/api/useProfile";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { Stack } from "expo-router";
 import React from "react";
@@ -9,14 +10,32 @@ export default function ProfileStackLayout() {
   //set the safe area for the toast
   const insets = useSafeAreaInsets();
   const tabH = useBottomTabBarHeight();
-  
+
+  const { user } = useProfile();
+  const backTitle = "Profile";
   return (
     <>
       <Stack screenOptions={{ headerShown: true }}>
-        <Stack.Screen name="index" options={{ title: "Profile" }} />
-        <Stack.Screen name="notification" options={{ title: "Notifications" }} />
-        <Stack.Screen name="updateProfile" options={{ title: "Update Your Profile" }} />
-        <Stack.Screen name="profileOverview" options={{ title: "Profile Overview" }} />
+        <Stack.Screen name="index" options={{ title: user?.profile?.username }} />
+        <Stack.Screen 
+          name="notification" 
+          options={{ 
+            title: "Notifications", 
+            headerBackTitle: backTitle,
+            
+            }} />
+        <Stack.Screen 
+          name="updateProfile"
+          options={{ 
+            title: "Notifications", 
+            headerBackTitle: backTitle,
+            }}/>
+        <Stack.Screen 
+          name="profileOverview" 
+          options={{ 
+            title: "Notifications", 
+            headerBackTitle: backTitle,
+            }} />
       </Stack>
       <FlashMessage
         position="bottom"

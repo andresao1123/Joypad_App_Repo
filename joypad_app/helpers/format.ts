@@ -6,7 +6,7 @@ export function formatBirthday(birthday?: string | Date | null): string{
     if (m) return birthday;
   }
 
-  const d = birthday instanceof Date ? birthday : new Date(b);
+  const d = birthday instanceof Date ? birthday : new Date(birthday);
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");

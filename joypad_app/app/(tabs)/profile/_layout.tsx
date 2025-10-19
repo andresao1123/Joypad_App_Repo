@@ -1,8 +1,15 @@
+import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { Stack } from "expo-router";
 import React from "react";
 import FlashMessage from "react-native-flash-message";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function ProfileStackLayout() {
+
+  //set the safe area for the toast
+  const insets = useSafeAreaInsets();
+  const tabH = useBottomTabBarHeight();
+  
   return (
     <>
       <Stack screenOptions={{ headerShown: true }}>
@@ -11,11 +18,16 @@ export default function ProfileStackLayout() {
         <Stack.Screen name="updateProfile" options={{ title: "Update Your Profile" }} />
         <Stack.Screen name="profileOverview" options={{ title: "Profile Overview" }} />
       </Stack>
-      <FlashMessage 
-          position="center" 
-          floating 
-          style={{zIndex: 9999, elevation: 9999}}/> 
+      <FlashMessage
+        position="bottom"
+        floating
+        style={{
+          marginBottom: tabH + insets.bottom + 2, // move toast up 12 from the nav bottom. 
+          zIndex: 9999,
+          elevation: 9999,
+        }}
+      />
           {/* make sure this notification always flow on top layer */}
-    </>
+      </>
   );
 }

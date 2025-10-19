@@ -2,6 +2,7 @@ import { useProfile } from "@/hooks/api/useProfile";
 import useColors from "@/hooks/useColors";
 import { Feather } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -17,12 +18,16 @@ import {
   TextInput,
   View
 } from "react-native";
-import { hideMessage, showMessage } from "react-native-flash-message";
+import { showMessage } from "react-native-flash-message";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 
 const AVATAR_SIZE = 96;
 
 export default function UpdateProfileScreen() {
+
+  const insets = useSafeAreaInsets();
+  const tabH = useBottomTabBarHeight();
 
   const colors = useColors();
   const styles = styleCSS(colors);
@@ -134,52 +139,26 @@ export default function UpdateProfileScreen() {
 
       refresh();
       setSuccess(true);
-      showMessage({
-        message: "Profile updated",
-        description: "Your changes were saved.",
-        autoHide: false,
-        type: "default",            
-        backgroundColor: colors.background, 
-        color: "#fff",
-        titleStyle: {               //title style
-          fontSize: 17,
-          fontWeight: "600",
-        },
-        textStyle: {                // content style
-          fontSize: 14,
-          color: colors.label,
-          marginTop: 2,
-        },
-        style: {                    // bubblt
-          width: 300,
-          borderRadius: 14,
-          paddingVertical: 14,
-          paddingHorizontal: 14,
-          shadowColor: colors.background,
-          shadowOpacity: 0.25,
-          shadowRadius: 12,
-          shadowOffset: { width: 0, height: 6 },
-          elevation: 12,
-        },
-        icon: "none", 
-        renderCustomContent: () => (
-          <Text
-            onPress={() => { hideMessage(); router.back(); }}
-            style={{
-              marginTop: 10,
-              color: colors.text,
-              fontWeight: "600",
-              fontSize: 16,
-              alignSelf: "flex-start",
-          }}
-    >
-      OK
-    </Text>
-        ),
+       showMessage({
+        message: "Your changes were saved",
+        type: "success",
+        position: "bottom",   
+        autoHide: true,
+        duration: 1500,       // 1.5s
+        icon: "success",
+        onHide: () => router.back(),
+        style: { borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, marginBottom: tabH + insets.bottom + 2, },
+        titleStyle: { fontWeight: "600" },
       });
     } catch (e: any) {
-      Alert.alert("Update failed", e?.message ?? "Unknown error");
-      setSuccess(true);
+      showMessage({
+        message: "Update failed",
+        description: String(e?.message ?? "Unknown error"),
+        type: "danger",
+        position: "center",
+      });
+            setSuccess(true);
+
     }
   }, [userId, username, birthday, phone, pickedImage, save, refresh, colors.success, colors.text]);
 

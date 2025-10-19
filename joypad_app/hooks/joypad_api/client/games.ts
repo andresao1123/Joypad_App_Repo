@@ -20,6 +20,7 @@ export async function getGameDetails(
     }
 
     const responseData = await response.json();
+    
 
     return responseData?.data || {};
   } catch (error) {

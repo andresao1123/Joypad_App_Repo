@@ -1,7 +1,12 @@
 import { ThemedText } from "@/components/ThemedText";
-import { useAssets } from "expo-asset";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
-import { SvgUri } from "react-native-svg";
+
+import SteamLogo from "@/assets/icons/steam.svg";
+import XboxLogo from "@/assets/icons/xbox.svg";
+import PSNLogo from "@/assets/icons/psn.svg";
+import NintendoLogo from "@/assets/icons/nintendo.svg";
+import GOGLogo from "@/assets/icons/gog.svg";
+import EpicGamesLogo from "@/assets/icons/epic-games.svg";
 
 export type GameStore = {
   name: string;
@@ -15,24 +20,18 @@ export type GameStoresGridProps = {
 export default function GameStoresGrid({ stores }: GameStoresGridProps) {
   const storesList = Array.isArray(stores) ? stores : [];
 
-  const storeAssetMap: Record<string, number> = {
-    Steam: require("@/assets/icons/steam.svg"),
-    "Xbox Store": require("@/assets/icons/xbox.svg"),
-    "PlayStation Store": require("@/assets/icons/psn.svg"),
-    "Nintendo Store": require("@/assets/icons/nintendo.svg"),
-    GOG: require("@/assets/icons/gog.svg"),
-    "Epic Games": require("@/assets/icons/epic-games.svg"),
+  const storeComponentMap: Record<string, React.FC<{ width: number; height: number }>> = {
+    Steam: SteamLogo,
+    "Xbox Store": XboxLogo,
+    "PlayStation Store": PSNLogo,
+    "Nintendo Store": NintendoLogo,
+    GOG: GOGLogo,
+    "Epic Games": EpicGamesLogo,
   };
 
   const recognizedStores = storesList.filter((store) =>
-    Boolean(storeAssetMap[store.name])
+    Boolean(storeComponentMap[store.name])
   );
-
-  const assetModulesForRender = recognizedStores.map(
-    (store) => storeAssetMap[store.name]
-  );
-
-  const [loadedAssets] = useAssets(assetModulesForRender);
 
   if (recognizedStores.length === 0) return null;
 
@@ -43,9 +42,9 @@ export default function GameStoresGrid({ stores }: GameStoresGridProps) {
       </ThemedText>
       <View style={styles.storesContainer}>
         {recognizedStores.map((store, index) => {
-          const asset = loadedAssets ? loadedAssets[index] : undefined;
+          const StoreIcon = storeComponentMap[store.name];
 
-          if (!asset) return null;
+          if (!StoreIcon) return null;
 
           return (
             <Pressable
@@ -58,11 +57,7 @@ export default function GameStoresGrid({ stores }: GameStoresGridProps) {
               style={styles.storeButton}
               hitSlop={8}
             >
-              <SvgUri
-                width={50}
-                height={50}
-                uri={asset.localUri || asset.uri}
-              />
+              <StoreIcon width={50} height={50} />
             </Pressable>
           );
         })}

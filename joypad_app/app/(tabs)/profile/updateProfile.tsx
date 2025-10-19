@@ -34,7 +34,12 @@ export default function UpdateProfileScreen() {
   
   const { user, loading, saving, imageUrl, save, refresh} = useProfile();
   const [ success, setSuccess ] = useState(false);
-  
+
+  const parseYMD = (s?: string) => {
+    const m = s?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(2000, 0, 1);
+  };
+
   const [username, setUsername] = useState("");
   const [birthday, setBirthday] = useState(""); // yyyy-mm-dd
   const [phone, setPhone] = useState("");
@@ -46,9 +51,8 @@ export default function UpdateProfileScreen() {
   })
 
   const onDatePicker = () => {
-    // sync picker Date at current day
-    const m = (birthday || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    setPickedDate(m ? new Date(Date.UTC(+m[1], +m[2]-1, +m[3])) : new Date(Date.UTC(2000,0,1)));
+    // sync picker Date at current day    
+    setPickedDate(parseYMD(birthday));
     setShowPicker(true);
   };
 
@@ -56,9 +60,9 @@ export default function UpdateProfileScreen() {
     if (Platform.OS === "android") setShowPicker(false); // Android: auto close
     if (!selected) return;
     // format to display
-    const y = selected.getUTCFullYear();
-    const m = String(selected.getUTCMonth() + 1).padStart(2, "0");
-    const d = String(selected.getUTCDate()).padStart(2, "0");
+    const y = selected.getFullYear();
+    const m = String(selected.getMonth()+1).padStart(2,"0");
+    const d = String(selected.getDate()).padStart(2,"0");
     setBirthday(`${y}-${m}-${d}`);
     setPickedDate(selected);
   };
@@ -71,7 +75,6 @@ export default function UpdateProfileScreen() {
   useEffect(() => {
     const _profile = user?.profile;
     setUsername(_profile?.username ?? "");
-
     setBirthday(formatBod(_profile?.birthday));
     console.log("bod: ", _profile?.birthday);
     setPhone(_profile?.phone ?? "");
@@ -79,7 +82,7 @@ export default function UpdateProfileScreen() {
   }, [user?.profile?.username, 
       user?.profile?.birthday, 
       user?.profile?.phone,
-      user?.profile
+      user?.profile,
     ]);
 
   const onPickImg = useCallback(async () => {
@@ -285,9 +288,9 @@ function formatBod(input?: string | Date | null): string{
     return m ? `${m[1]}-${m[2]}-${m[3]}` : "";
   }
   const d = input as Date;
-  const y = d.getUTCFullYear();
-  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
-  const day = String(d.getUTCDate()).padStart(2, "0");
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
 }
 

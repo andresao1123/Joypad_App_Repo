@@ -1,51 +1,69 @@
 import { formatBirthday } from "@/helpers/format";
 import { useProfile } from "@/hooks/api/useProfile";
+import useColors from "@/hooks/useColors";
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useRef } from "react";
+import { ActivityIndicator, Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 export default function ProfileOverview(){
     const { loading, error, imageUrl, user, refresh, save, } = useProfile();
+    const colors = useColors();
+    const styles = styleCSS(colors);
 
-    if(loading){
-        return (
-            <View style={styles.center}>
-                <ActivityIndicator/>
-                <Text style={{ color: "#fff", marginTop: 8 }}>Loading…</Text>
-            </View>
-        );
-    }
+    //effect spin for refresh 
+      const reloadSpin = useRef(new Animated.Value(0)).current;
+      const spinReloadOnce = () => {
+      reloadSpin.setValue(0);
+      Animated.timing(reloadSpin, {
+        toValue: 1,
+        duration: 450,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start();
+    };
 
-    else if(error){
-        return(
-            <View style={styles.container}>
-                <Text style={styles.error}>{error}</Text>
-                <Pressable 
-                    onPress={refresh}
-                    style={styles.btnOption}
-                    >
-                    <Text style={styles.text}>Refresh</Text>
-                </Pressable>
-            </View>
-        );
-    }
+    const spin = reloadSpin.interpolate({
+      inputRange: [0, 1],
+      outputRange: ["0deg", "360deg"],
+    });
 
-    if(!user){
-        return(
-            <View style={styles.container}>
-                <Text>No profile</Text>
-                <Pressable style={styles.btnOption}
-                           onPress={refresh}>
-                    <Text style={styles.text}>Refresh</Text>
-                </Pressable>
-            </View>
-        );
-    }
-    
+    if (loading) {
     return (
-    <ScrollView 
-      style={{ flex: 1, backgroundColor: "#000" }}
-      contentContainerStyle={styles.container}>
+      <View style={styles.center}>
+        <ActivityIndicator />
+        <Text style={styles.mutedSpacing}>Loading…</Text>
+      </View>
+    );
+  }
+
+  else if (error) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.error}>{error}</Text>
+        <Pressable onPress={refresh} style={styles.btnOption}>
+          <Text style={styles.text}>Refresh</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (!user) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.text}>No profile</Text>
+        <Pressable style={styles.btnOption} onPress={refresh}>
+          <Text style={styles.text}>Refresh</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.container}
+    >
       <View style={styles.header}>
         <View style={styles.avatarCircle}>
           {imageUrl ? (
@@ -65,35 +83,57 @@ export default function ProfileOverview(){
       </View>
 
       <View style={styles.profileContainer}>
-        <Text style={styles.profileText}>Phone Number: <Text style={styles.bold}>{user?.profile?.phone}</Text></Text>
-        <Text style={styles.profileText}>Birthday: <Text style={styles.bold}>{formatBirthday(user?.profile?.birthday)}</Text></Text>
+        <Text style={styles.profileText}>
+          Phone Number: <Text style={styles.bold}>{user?.profile?.phone}</Text>
+        </Text>
+        <Text style={styles.profileText}>
+          Birthday: <Text style={styles.bold}>{formatBirthday(user?.profile?.birthday)}</Text>
+        </Text>
+
         <View style={styles.statusRow}>
           <Text style={styles.profileText}>Profile status:</Text>
           {user?.profile_completed ? (
-            <Feather name="check-circle" size={20} color="#10B981" />
+            <Feather name="check-circle" size={20} color={colors.success} />
           ) : (
-            <Feather name="x-circle" size={20} color="#EF4444" />
+            <Feather name="x-circle" size={20} color={colors.error} />
           )}
         </View>
 
         <View style={styles.statusRow}>
           <Text style={styles.profileText}>Verify Status:</Text>
           {user?.verified ? (
-            <Feather name="check-circle" size={20} color="#10B981" />
+            <Feather name="check-circle" size={20} color={colors.success} />
           ) : (
-            <Feather name="x-circle" size={20} color="#EF4444" />
+            <Feather name="x-circle" size={20} color={colors.error} />
           )}
         </View>
-
       </View>
 
       <View style={styles.row}>
-        <Pressable 
-            onPress={() => router.push("/profile/updateProfile")}
-            style={styles.btnPrimary}>
-            <Text style={styles.btnPrimaryText}>Edit Profile</Text>
+        <Pressable
+          onPress={() => router.push("/profile/updateProfile")}
+          style={({ pressed }) => [
+            styles.btnPrimary,
+            pressed && styles.btnPressed,
+          ]}
+        >
+          <Text style={styles.btnPrimaryText}>Edit Profile</Text>
         </Pressable>
-        <Pressable style={styles.btnOption} onPress={refresh} ><Feather name="refresh-cw" size={18} color="#E5E7EB" /></Pressable>
+        <Pressable 
+          style={({ pressed }) => [
+            styles.btnOption,
+            pressed && styles.btnPressed,
+          ]}
+          onPress={() => {
+            spinReloadOnce();
+            refresh();
+          }}>
+          <Animated.View style={{ transform: [{ rotate: spin }] }}>
+            <Feather name="refresh-cw" size={18} color={colors.iconSubtle} />
+          </Animated.View>         
+        </Pressable>
+
+        
       </View>
 
       {/* The recommend game, and more information */}
@@ -104,114 +144,131 @@ export default function ProfileOverview(){
 const AVATAR_SIZE = 96;
 
 
-const styles = StyleSheet.create({
-  container: {
-    flexGrow: 1,
-    padding: 16,
-    gap: 16,
-    backgroundColor: "#000",
-  },
-  center: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#000",
-  },
-  header: {
-    flexDirection: "row",
-    gap: 16,
-    alignItems: "center",
-  },
-  headerInfo: {
-    flex: 1,
-    gap: 4,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: "600",
-    color: "#fff",
-  },
-  text: {
-    color: "#fff",
-  },
-  muted: {
-    color: "#9CA3AF",
-  },
-  error: {
-    color: "#EF4444",
-  },
+const styleCSS = (colors: ReturnType<typeof useColors>) =>
+  StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    container: {
+      flexGrow: 1,
+      padding: 16,
+      gap: 16,
+      backgroundColor: colors.background,
+    },
+    center: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.background,
+    },
 
-  avatarCircle: {
-    width: AVATAR_SIZE,
-    height: AVATAR_SIZE,
-    borderRadius: AVATAR_SIZE / 2,
-    overflow: "hidden",
-  },
-  avatar: {
-    width: AVATAR_SIZE,
-    height: AVATAR_SIZE,
-    borderRadius: AVATAR_SIZE / 2,
-  },
-  avatarPlaceholder: {
-    backgroundColor: "#374151",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarInitials: {
-    color: "#fff",
-    fontSize: 28,
-    fontWeight: "700",
-  },
+    header: {
+      flexDirection: "row",
+      gap: 16,
+      alignItems: "center",
+    },
+    headerInfo: {
+      flex: 1,
+      gap: 4,
+    },
+    title: {
+      fontSize: 20,
+      fontWeight: "600",
+      color: colors.text,
+    },
+    text: {
+      color: colors.text,
+    },
+    mutedSpacing: {
+      color: colors.text,
+      marginTop: 8,
+    },
+    muted: {
+      color: colors.textMuted,
+    },
+    error: {
+      color: colors.error,
+    },
 
-  profileContainer: {
-    backgroundColor: "#0B0B0B",
-    borderRadius: 12,
-    padding: 14,
-    gap: 8,
-    borderWidth: 1,
-    borderColor: "#1F2937",
-  },
-  profileText: {
-    color: "#E5E7EB",
-  },
-  bold: {
-    fontWeight: "600",
-    color: "#fff",
-  },
+    avatarCircle: {
+      width: AVATAR_SIZE,
+      height: AVATAR_SIZE,
+      borderRadius: AVATAR_SIZE / 2,
+      overflow: "hidden",
+      borderWidth: 1,
+      borderColor: colors.avaBorderColor,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.background,
+    },
+    avatar: {
+      width: AVATAR_SIZE,
+      height: AVATAR_SIZE,
+      borderRadius: AVATAR_SIZE / 2,
+    },
+    avatarPlaceholder: {
+      backgroundColor: colors.avaPlaceholder,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    avatarInitials: {
+      color: colors.text,
+      fontSize: 28,
+      fontWeight: "700",
+    },
 
-  row: {
-    flexDirection: "row",
-    gap: 12,
-  },
+    profileContainer: {
+      backgroundColor: colors.surface,
+      borderRadius: 12,
+      padding: 14,
+      gap: 8,
+      borderWidth: 1,
+      borderColor: colors.surfaceBorder,
+    },
+    profileText: {
+      color: colors.textSecondary,
+    },
+    bold: {
+      fontWeight: "600",
+      color: colors.text,
+    },
 
-  btnPrimary: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 10,
-    backgroundColor: "#FACC15",
-    alignItems: "center",
-  },
-  btnPrimaryText: {
-    color: "#111827",
-    fontWeight: "700",
-  },
+    row: {
+      flexDirection: "row",
+      gap: 12,
+    },
 
-  btnOption: {
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 10,
-    backgroundColor: "#111827",
-    borderWidth: 1,
-    borderColor: "#1F2937",
-  },
-  btnText: {
-    color: "#E5E7EB",
-  },
+    btnPrimary: {
+      flex: 1,
+      paddingVertical: 12,
+      borderRadius: 10,
+      backgroundColor: colors.primary,
+      alignItems: "center",
+    },
+    btnPrimaryText: {
+      color: colors.onPrimary,
+      fontWeight: "700",
+    },
 
-  statusRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
+    btnOption: {
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+      borderRadius: 10,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.surfaceBorder,
+      alignItems: "center",
+      justifyContent: "center",
+    },
 
-});
+    statusRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+
+    //effect
+    btnPressed: { opacity: 0.75, transform: [{ scale: 0.98 }] },
+    btnDisabled: { opacity: 0.5 },
+  });

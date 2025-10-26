@@ -33,7 +33,7 @@ export default function ProfileStackLayout() {
         <Stack.Screen 
           name="profileOverview" 
           options={{ 
-            title: "Notifications", 
+            title: "profileOverview", 
             headerBackTitle: backTitle,
             }} />
       </Stack>

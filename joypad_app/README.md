@@ -41,7 +41,7 @@ Group Members:
 3. User Profile
 
    - Users can view and edit profile information (username, email, password)
-   - Users can manage a games wishlist (add, view, remove)
+   - Users can manage a games as favorite (add, view, remove)
    - Users can follow and unfollow other players or developers
 
 4. Games List
@@ -54,7 +54,7 @@ Group Members:
 
    - Users can view detailed information for a game
    - Users can view media such as trailers, covers, and screenshots
-   - Users can add a game to their wishlist or rate/review it
+   - Users can add a game to their favorite list, rate/review it
 
 6. Game discussion
 
@@ -67,8 +67,8 @@ Group Members:
 7. Notifications
 
    - Users can give permission for notification
-   - Users can set preferences for receiving notifications for wishlist, games in discount, etc
-   - Users can touch the notification to open the app in the notification game
+   - Users can enable notifications to receive when a user answer to his thread or his answer
+   - Users can touch the notification to open the app in his thread
 
 8. Game Comments and rating
    - Users can create a comment and star rate (in a 1 to 5 scale) a game

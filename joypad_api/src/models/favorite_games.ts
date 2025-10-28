@@ -1,30 +1,30 @@
 import { DataTypes, Model, Optional, Sequelize } from "sequelize";
 import { User } from "./user";
-import { WishlistGame } from "./wishlist_game";
+import { FavoriteGamesListGame } from "./favorite_games_list_games";
 
-export interface WishlistAttributes {
+export interface FavoriteGamesAttributes {
   id: number;
   user_id: string;
   created_at: Date;
   updated_at: Date;
 }
 
-type WishlistCreationAttributes = Optional<WishlistAttributes, "id">;
+type FavoriteGamesAttributesCreationAttributes = Optional<FavoriteGamesAttributes, "id">;
 
-export class Wishlist
-  extends Model<WishlistAttributes, WishlistCreationAttributes>
-  implements WishlistAttributes
+export class FavoriteGames
+  extends Model<FavoriteGamesAttributes, FavoriteGamesAttributesCreationAttributes>
+  implements FavoriteGamesAttributes
 {
   declare id: number;
   declare user_id: string;
   declare created_at: Date;
   declare updated_at: Date;
 
-  declare games: WishlistGame[];
+  declare games: FavoriteGamesListGame[];
   declare user: User;
 
-  static initModel(sequelize: Sequelize): typeof Wishlist {
-    Wishlist.init(
+  static initModel(sequelize: Sequelize): typeof FavoriteGames {
+    FavoriteGames.init(
       {
         id: {
           type: DataTypes.BIGINT.UNSIGNED,
@@ -37,24 +37,24 @@ export class Wishlist
       },
       {
         sequelize,
-        tableName: "wishlist",
+        tableName: "favorite_games",
         timestamps: true,
         createdAt: "created_at",
         updatedAt: "updated_at",
       }
     );
-    return Wishlist;
+    return FavoriteGames;
   }
 
   static associate(models: {
-    WishlistGame: typeof WishlistGame;
+    FavoriteGamesListGame: typeof FavoriteGamesListGame;
     User: typeof User;
   }) {
-    Wishlist.hasMany(models.WishlistGame, {
-      foreignKey: "wishlist_id",
+    FavoriteGames.hasMany(models.FavoriteGamesListGame, {
+      foreignKey: "favorite_games_list_games",
       as: "games",
     });
-    Wishlist.belongsTo(models.User, {
+    FavoriteGames.belongsTo(models.User, {
       foreignKey: "user_id",
       as: "user",
     });

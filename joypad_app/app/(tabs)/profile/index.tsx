@@ -63,7 +63,7 @@ export default function ProfileMenuScreen() {
             /*  */
           }}
         >
-          <Text style={styles.menuText}>Wishlist</Text>
+          <Text style={styles.menuText}>Favorite Games</Text>
         </Pressable>
 
         <Pressable

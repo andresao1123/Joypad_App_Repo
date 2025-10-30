@@ -88,7 +88,7 @@ export const createOtp = async (req: Request, res: Response) => {
     return res.status(200).json({
       success: true,
       user: user,
-      factor: userFactor
+      factor: userFactor,
     });
   } catch (error) {
     console.error("Error enabling OTP:", error);
@@ -120,11 +120,14 @@ export const enableOtp = async (req: Request, res: Response) => {
     const verification_check = await twillio_client.verify.v2
       .services(process.env.TWILIO_VERIFY_SERVICE_SID!)
       .entities(user_id)
-      .challenges.create({
-        factorSid: factor_sid,
+      .factors(factor_sid)
+      .update({
         authPayload: code,
       });
-    if (verification_check.status === "approved") {
+
+    console.log("verification_check:", verification_check);
+
+    if (verification_check.status === "verified") {
       const userSettings = await Settings.findOne({ where: { user_id } });
       if (!userSettings) {
         return res
@@ -163,7 +166,7 @@ export const enableOtp = async (req: Request, res: Response) => {
 };
 
 export const checkTotpCode = async (req: Request, res: Response) => {
-  const { user_id, factorSid, code } = req.body;
+  const { user_id, factor_sid, code } = req.body;
 
   if (user_id === undefined || user_id === null || user_id === "") {
     return res
@@ -171,7 +174,7 @@ export const checkTotpCode = async (req: Request, res: Response) => {
       .json({ success: false, message: "user_id is required" });
   }
 
-  if (factorSid === undefined || factorSid === null || factorSid === "") {
+  if (factor_sid === undefined || factor_sid === null || factor_sid === "") {
     return res
       .status(400)
       .json({ success: false, message: "factorSid is required" });
@@ -186,12 +189,13 @@ export const checkTotpCode = async (req: Request, res: Response) => {
     const challenge = await twillio_client.verify.v2
       .services(process.env.TWILIO_VERIFY_SERVICE_SID!)
       .entities(user_id)
-      .factors(factorSid)
-      .update({
+      .challenges
+      .create({
+        factorSid: factor_sid,
         authPayload: code,
-      })
+      });
 
-    if (challenge.status === "verified") {
+    if (challenge.status === "approved") {
       return res.status(200).json({ success: true, message: "Code is valid" });
     } else {
       return res.status(400).json({ success: false, message: "Invalid code" });
@@ -212,6 +216,23 @@ export const disableOtp = async (req: Request, res: Response) => {
       .json({ success: false, message: "user_id is required" });
   }
   try {
+    const factors = await twillio_client.verify.v2
+      .services(process.env.TWILIO_VERIFY_SERVICE_SID!)
+      .entities(user_id)
+      .factors
+      .list();
+
+    for (const factor of factors) {
+      if (factor.factorType === 'totp') {
+        console.log(`Deleting factor: ${factor.sid}`);
+        await twillio_client.verify.v2
+          .services(process.env.TWILIO_VERIFY_SERVICE_SID!)
+          .entities(user_id)
+          .factors(factor.sid)
+          .remove();
+        console.log(`Factor ${factor.sid} deleted successfully`);
+      }
+    }
     const userSettings = await Settings.findOne({ where: { user_id } });
     if (!userSettings) {
       return res

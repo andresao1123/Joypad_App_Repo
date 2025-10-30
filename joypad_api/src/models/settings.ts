@@ -8,6 +8,7 @@ export interface SettingsAttributes {
   dark_mode: boolean | null;
   otp_on: boolean;
   saved_devices: string | null;
+  factor_sid: string | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -20,6 +21,7 @@ type SettingsCreationAttributes = Optional<
   | "updated_at"
   | "allow_notifications"
   | "dark_mode"
+  | "factor_sid"
   | "saved_devices"
 >;
 
@@ -34,6 +36,7 @@ export class Settings
   declare created_at: Date;
   declare updated_at: Date;
   declare otp_on: boolean;
+  declare factor_sid: string | null;
   declare saved_devices: string | null;
   declare user: User;
 
@@ -58,8 +61,13 @@ export class Settings
         },
         otp_on: {
           type: DataTypes.BOOLEAN,
-          allowNull: false,
+          allowNull: true,
           defaultValue: false,
+        },
+        factor_sid: {
+          type: DataTypes.STRING(255),
+          allowNull: true,
+          defaultValue: null,
         },
         saved_devices: {
           type: DataTypes.TEXT,

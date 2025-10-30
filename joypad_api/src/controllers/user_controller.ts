@@ -6,6 +6,7 @@ import {
   getSignedUrl,
   uploadImageToB2,
 } from "../helpers/backblaze";
+import { Settings } from "../models/settings";
 
 export const completeUserProfile = async (req: Request, res: Response) => {
   const { user_id, phone, birthday } = req.body;
@@ -19,7 +20,7 @@ export const completeUserProfile = async (req: Request, res: Response) => {
 
   try {
     const user = await User.findByPk(user_id, {
-      include: [{ model: Profile, as: "profile" }],
+      include: [{ model: Profile, as: "profile" },{ model: Settings, as: "settings" }],
     });
     if (!user) {
       return res
@@ -43,7 +44,7 @@ export const completeUserProfile = async (req: Request, res: Response) => {
     ]);
 
     const updatedUser = await User.findByPk(user_id, {
-      include: [{ model: Profile, as: "profile" }],
+      include: [{ model: Profile, as: "profile" },{ model: Settings, as: "settings" }],
     });
 
     res.status(200).json({
@@ -71,7 +72,7 @@ export const updateProfile = async (req: Request, res: Response) => {
   }
   try {
     const user = await User.findByPk(user_id, {
-      include: [{ model: Profile, as: "profile" }],
+      include: [{ model: Profile, as: "profile" },{ model: Settings, as: "settings" }],
     });
 
     if (!user) {
@@ -99,7 +100,7 @@ export const updateProfile = async (req: Request, res: Response) => {
     });
 
     const updatedUser = await User.findByPk(user_id, {
-      include: [{ model: Profile, as: "profile" }],
+      include: [{ model: Profile, as: "profile" },{ model: Settings, as: "settings" }],
     });
     res.status(200).json({
       success: true,

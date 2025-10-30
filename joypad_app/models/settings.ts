@@ -6,6 +6,8 @@ export interface Settings {
   allow_notifications: boolean | null;
   dark_mode: boolean | null;
   otp_on:boolean;
+  factor_sid: string | null;
+  saved_devices: string | null;
   created_at: Date;
   updated_at: Date;
   user: User;

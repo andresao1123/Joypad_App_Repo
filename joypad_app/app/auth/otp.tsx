@@ -130,7 +130,7 @@ const OtpScreen = () => {
       <Text style={[styles.muted, { color: colors.tertiary }]}>
         {verificationType === "email"
           ? "Enter the 4-digit code sent to your email address."
-          : "Enter the 4-digit code sent to your phone number."}
+          : "Enter the 6-digit code from your authenthicator app."}
       </Text>
 
       <Divider icon="lock-closed" style={{ marginTop: 40 }} />
@@ -142,21 +142,39 @@ const OtpScreen = () => {
           style={styles.formCard}
         >
           <View style={styles.otpContainer}>
-            <OtpInput
-              numberOfDigits={4}
-              autoFocus
-              focusColor={colors.primary}
-              type="numeric"
-              onTextChange={(text) => {
-                setOtpCode(text);
-                if (hasOtpError) setHasOtpError(false);
-              }}
-              onFilled={(text) => {
-                setOtpCode(text);
-                if (hasOtpError) setHasOtpError(false);
-              }}
-              theme={otpTheme}
-            />
+            {verificationType === "email" ? (
+              <OtpInput
+                numberOfDigits={4}
+                autoFocus
+                focusColor={colors.primary}
+                type="numeric"
+                onTextChange={(text) => {
+                  setOtpCode(text);
+                  if (hasOtpError) setHasOtpError(false);
+                }}
+                onFilled={(text) => {
+                  setOtpCode(text);
+                  if (hasOtpError) setHasOtpError(false);
+                }}
+                theme={otpTheme}
+              />
+            ) : (
+              <OtpInput
+                numberOfDigits={6}
+                autoFocus
+                focusColor={colors.primary}
+                type="numeric"
+                onTextChange={(text) => {
+                  setOtpCode(text);
+                  if (hasOtpError) setHasOtpError(false);
+                }}
+                onFilled={(text) => {
+                  setOtpCode(text);
+                  if (hasOtpError) setHasOtpError(false);
+                }}
+                theme={otpTheme}
+              />
+            )}
           </View>
 
           <Button

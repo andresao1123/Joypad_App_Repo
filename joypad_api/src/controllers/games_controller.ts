@@ -9,6 +9,7 @@ import {
 } from "../models/game";
 import { Store } from "../models/store";
 import { Metadata } from "../models/metadata";
+import { FavoriteListGame } from "../models/favorite_list_games";
 
 const RAWG_KEY = process.env.RAWG_KEY;
 const RAWG_STORES_URL = `https://api.rawg.io`;
@@ -244,3 +245,115 @@ export const searchOrFilterGames = async (req: Request, res: Response) => {
     });
   }
 };
+
+export const getUserFavoriteGames = async (req: Request, res: Response) => {
+  const userId = req.query.userId as string;
+  if (!userId) {
+    return res
+      .status(400)
+      .json({ success: false, message: "userId parameter is required" });
+  }
+  try {
+    var favoriteGames = await FavoriteListGame.findAll({
+      where: { user_id: userId },
+    });
+
+    res.status(200).json({
+      success: true,
+      data: favoriteGames,
+    });
+  } catch (error: any) {
+    console.error("error:", error.message || error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch user's favorite games",
+    });
+  }
+};
+
+export const addUserFavoriteGame = async (req: Request, res: Response) => {
+  const { userId, gameId } = req.body;
+  if (!userId || !gameId) {
+    return res.status(400).json({
+      success: false,
+      message: "userId and gameId are required",
+    });
+  }
+  try{
+
+    const existingGame = await FavoriteListGame.findOne({
+      where: { user_id: userId,  game_id: gameId },
+    });
+    
+    if (existingGame) {
+      return res.status(409).json({
+        success: false,
+        message: "Game is already in favorite list",
+      });
+    }
+
+    const gameDetails = await axios.get(
+      `${RAWG_STORES_URL}/api/games/${gameId}?key=${RAWG_KEY}`
+    )
+    
+    if(!gameDetails){
+      return res.status(404).json({
+        success: false,
+        message: "Game not found",
+      });
+    }
+    
+
+    var favoriteGame = await FavoriteListGame.create({
+      user_id: userId,
+      game_id: gameDetails.data.id.toString(),
+      game_name: gameDetails.data.name,
+      game_logo_url: gameDetails.data.background_image || null,
+    });
+
+    res.status(201).json({
+      success: true,
+      data: favoriteGame,
+    });
+
+  }
+  catch (error: any) {
+    console.error("error:", error.message || error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to add favorite game",
+    });
+  }
+}
+
+export const removeUserFavoriteGame = async (req: Request, res: Response) => {
+  const { userId, gameId } = req.body;  
+  if (!userId || !gameId) {
+    return res.status(400).json({
+      success: false,
+      message: "userId and gameId are required",
+    });
+  }
+  try{
+    const deletedCount = await FavoriteListGame.destroy({
+      where: { user_id: userId, game_id: gameId },
+    });
+    if(deletedCount===0){
+      return  res.status(404).json({
+        success: false,
+        message: "Favorite game not found",
+      });
+    }
+    res.status(200).json({
+      success: true,
+      message: "Favorite game removed successfully",
+    });
+  }
+  catch (error: any) {
+    console.error("error:", error.message || error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to remove favorite game",
+    });
+  }
+}

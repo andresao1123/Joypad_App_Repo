@@ -1,5 +1,8 @@
 import { Request, Response } from "express";
 import { Settings, SettingsAttributes } from "../models/settings";
+import { twillio_client } from "..";
+import { User } from "../models/user";
+import { Profile } from "../models/profile";
 
 export const updateSettings = async (req: Request, res: Response) => {
   const { user_id, user_settings } = req.body as {
@@ -29,6 +32,18 @@ export const updateSettings = async (req: Request, res: Response) => {
     }
 
     await userSettings.update(user_settings);
+
+    const user = await User.findByPk(user_id, {
+      include: [
+        { model: Profile, as: "profile" },
+        { model: Settings, as: "settings" },
+      ],
+    });
+
+    return res.status(200).json({
+      success: true,
+      user: user,
+    });
   } catch (error) {
     console.error("Error fetching user settings:", error);
     return res
@@ -37,15 +52,221 @@ export const updateSettings = async (req: Request, res: Response) => {
   }
 };
 
+export const createOtp = async (req: Request, res: Response) => {
+  const { user_id } = req.body;
+  if (user_id === undefined || user_id === null || user_id === "") {
+    return res
+      .status(400)
+      .json({ success: false, message: "user_id is required" });
+  }
+
+  try {
+    const userSettings = await Settings.findOne({ where: { user_id } });
+    if (!userSettings) {
+      return res
+        .status(404)
+        .json({ success: false, message: "User settings not found" });
+    }
+
+    const userFactor = await createTotpFactor(user_id);
+
+    await userSettings.update({
+      factor_sid: (userFactor as any).sid,
+    });
+
+    const user = await User.findByPk(user_id, {
+      include: [
+        { model: Profile, as: "profile" },
+        { model: Settings, as: "settings" },
+      ],
+    });
+    if (!user) {
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found" });
+    }
+    return res.status(200).json({
+      success: true,
+      user: user,
+      factor: userFactor
+    });
+  } catch (error) {
+    console.error("Error enabling OTP:", error);
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal server error" });
+  }
+};
+
+export const enableOtp = async (req: Request, res: Response) => {
+  const { user_id, factor_sid, code } = req.body;
+
+  if (user_id === undefined || user_id === null || user_id === "") {
+    return res
+      .status(400)
+      .json({ success: false, message: "user_id is required" });
+  }
+  if (factor_sid === undefined || factor_sid === null || factor_sid === "") {
+    return res
+      .status(400)
+      .json({ success: false, message: "factor_sid is required" });
+  }
+  if (code === undefined || code === null || code === "") {
+    return res
+      .status(400)
+      .json({ success: false, message: "code is required" });
+  }
+  try {
+    const verification_check = await twillio_client.verify.v2
+      .services(process.env.TWILIO_VERIFY_SERVICE_SID!)
+      .entities(user_id)
+      .challenges.create({
+        factorSid: factor_sid,
+        authPayload: code,
+      });
+    if (verification_check.status === "approved") {
+      const userSettings = await Settings.findOne({ where: { user_id } });
+      if (!userSettings) {
+        return res
+          .status(404)
+          .json({ success: false, message: "User settings not found" });
+      }
+      await userSettings.update({
+        otp_on: true,
+      });
+      const user = await User.findByPk(user_id, {
+        include: [
+          { model: Profile, as: "profile" },
+          { model: Settings, as: "settings" },
+        ],
+      });
+      if (!user) {
+        return res
+          .status(404)
+          .json({ success: false, message: "User not found" });
+      }
+      return res.status(200).json({
+        success: true,
+        user: user,
+      });
+    } else {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid OTP code" });
+    }
+  } catch (error) {
+    console.error("Error verifying OTP:", error);
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal server error" });
+  }
+};
+
+export const checkTotpCode = async (req: Request, res: Response) => {
+  const { user_id, factorSid, code } = req.body;
+
+  if (user_id === undefined || user_id === null || user_id === "") {
+    return res
+      .status(400)
+      .json({ success: false, message: "user_id is required" });
+  }
+
+  if (factorSid === undefined || factorSid === null || factorSid === "") {
+    return res
+      .status(400)
+      .json({ success: false, message: "factorSid is required" });
+  }
+
+  if (code === undefined || code === null || code === "") {
+    return res
+      .status(400)
+      .json({ success: false, message: "code is required" });
+  }
+  try {
+    const challenge = await twillio_client.verify.v2
+      .services(process.env.TWILIO_VERIFY_SERVICE_SID!)
+      .entities(user_id)
+      .factors(factorSid)
+      .update({
+        authPayload: code,
+      })
+
+    if (challenge.status === "verified") {
+      return res.status(200).json({ success: true, message: "Code is valid" });
+    } else {
+      return res.status(400).json({ success: false, message: "Invalid code" });
+    }
+  } catch (error) {
+    console.error("Error checking TOTP code:", error);
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal server error" });
+  }
+};
+
+export const disableOtp = async (req: Request, res: Response) => {
+  const { user_id } = req.body;
+  if (user_id === undefined || user_id === null || user_id === "") {
+    return res
+      .status(400)
+      .json({ success: false, message: "user_id is required" });
+  }
+  try {
+    const userSettings = await Settings.findOne({ where: { user_id } });
+    if (!userSettings) {
+      return res
+        .status(404)
+        .json({ success: false, message: "User settings not found" });
+    }
+    await userSettings.update({
+      factor_sid: null,
+      otp_on: false,
+    });
+    const user = await User.findByPk(user_id, {
+      include: [
+        { model: Profile, as: "profile" },
+        { model: Settings, as: "settings" },
+      ],
+    });
+    if (!user) {
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found" });
+    }
+    return res.status(200).json({
+      success: true,
+      user: user,
+    });
+  } catch (error) {
+    console.error("Error disabling OTP:", error);
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal server error" });
+  }
+};
+
+const createTotpFactor = async (identity: string): Promise<Object> => {
+  const factor = await twillio_client.verify.v2
+    .services(process.env.TWILIO_VERIFY_SERVICE_SID!)
+    .entities(identity)
+    .newFactors.create({
+      friendlyName: "Joypad",
+      factorType: "totp",
+    });
+
+  console.log("TOTP factor created!");
+  console.log("Scan this QR code:", factor.binding.uri);
+  return factor;
+};
 
 export const getSettings = async (req: Request, res: Response) => {
   const { user_id } = req.body;
-    if (user_id === undefined || user_id === null || user_id === "") {
+  if (user_id === undefined || user_id === null || user_id === "") {
     return res
-        .status(400)
-        .json({ success: false, message: "user_id is required" });
+      .status(400)
+      .json({ success: false, message: "user_id is required" });
   }
-    try {
+  try {
     const userSettings = await Settings.findOne({ where: { user_id } });
     if (!userSettings) {
       return res
@@ -59,7 +280,7 @@ export const getSettings = async (req: Request, res: Response) => {
   } catch (error) {
     console.error("Error fetching user settings:", error);
     return res
-        .status(500)
-        .json({ success: false, message: "Internal server error" });
-    }
+      .status(500)
+      .json({ success: false, message: "Internal server error" });
+  }
 };

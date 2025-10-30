@@ -41,18 +41,15 @@ export const registerUser = async (req: Request, res: Response) => {
       {
         id: userRecord.uid,
         ...user,
+        settings: {},
       },
       {
-        include: [{ model: Profile, as: "profile" }],
+        include: [
+          { model: Profile, as: "profile" },
+          { model: Settings, as: "settings" },
+        ],
         transaction: t,
       }
-    );
-
-    const settings = await Settings.create(
-      {
-        user_id: newUser.id,
-      },
-      { transaction: t }
     );
 
     await t.commit();
@@ -178,16 +175,19 @@ export const login = async (req: Request, res: Response) => {
 
     const { localId, email: firebaseEmail } = firebaseResponse.data;
 
-    const user = await User.findByPk(localId, {
-      include: [{ model: Profile, as: "profile" }],
-    });
-
-    var userSettings = await Settings.findOne({ where: { user_id: user!.id } });
+    var userSettings = await Settings.findOne({ where: { user_id: localId } });
     if (!userSettings) {
       const userSettings = await Settings.create({
-        user_id: user!.id,
+        user_id: localId,
       });
     }
+
+    const user = await User.findByPk(localId, {
+      include: [
+        { model: Profile, as: "profile" },
+        { model: Settings, as: "settings" },
+      ],
+    });
 
     res.status(200).json({
       success: true,

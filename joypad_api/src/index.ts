@@ -14,6 +14,7 @@ import { userRoutes } from "./routes/user_routes";
 import { syncGamesStores } from "./controllers/games_controller";
 import path from "path";
 import { settingsRoutes } from "./routes/settings_routes";
+import twilio from "twilio";
 
 dotenv.config();
 
@@ -25,6 +26,9 @@ const PORT = process.env.PORT || 3000;
 
 app.use(corsMiddleware);
 app.use(express.json());
+
+const twillio_client = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
+export { twillio_client };
 
 const server = http.createServer(app);
 SocketManager.init(server);

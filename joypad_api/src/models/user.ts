@@ -1,5 +1,6 @@
 import { DataTypes, Model, Optional, Sequelize } from "sequelize";
 import { Profile } from "./profile";
+import { Settings } from "./settings";
 
 export interface UserAttributes {
   id: string;
@@ -23,6 +24,7 @@ export class User
   declare  verified: Boolean;
   declare  profile_completed: Boolean;
   declare  profile: Profile;
+  declare  settings: Settings;
 
   static initModel(sequelize: Sequelize): typeof User {
     User.init(
@@ -54,5 +56,7 @@ export class User
   }
   static associate() {
     User.hasOne(Profile, { foreignKey: "user_id", as: "profile" });
+    User.hasOne(Settings, { foreignKey: "user_id", as: "settings" });
   }
+
 }

@@ -8,10 +8,9 @@ import { GameRating } from "./models/game_rating";
 import { Category } from "./models/category";
 import { Thread } from "./models/thread";
 import { Answer } from "./models/answer";
-import { FavoriteGames } from "./models/favorite_games";
 import process from "node:process";
 import dotenv from "dotenv";
-import { FavoriteGamesListGame } from "./models/favorite_games_list_games";
+import {FavoriteListGame } from "./models/favorite_list_games";
 import mysql2 from "mysql2";
 import { VerificationCode } from "./models/verification_code";
 import { Metadata } from "./models/metadata";
@@ -58,8 +57,7 @@ const models = {
   Categories: Category.initModel(sequelize),
   Thread: Thread.initModel(sequelize),
   Answers: Answer.initModel(sequelize),
-  FavoriteGames: FavoriteGames.initModel(sequelize),
-  FavoriteGamesListGame: FavoriteGamesListGame.initModel(sequelize),
+  FavoriteListGame: FavoriteListGame.initModel(sequelize),
   VerificationCode: VerificationCode.initModel(sequelize),
   Metadata: Metadata.initModel(sequelize),
 };
@@ -72,8 +70,7 @@ StoreSettings.associate();
 GameRating.associate();
 Thread.associate();
 Answer.associate();
-FavoriteGames.associate(models);
-FavoriteGamesListGame.associate(models);
+FavoriteListGame.associate();
 VerificationCode.associate();
 
 export default models;

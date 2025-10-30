@@ -168,27 +168,6 @@ export default function SearchScreen() {
     );
   };
 
-  let loadingBanner: ReactNode = null;
-
-  if (isRefreshing) {
-    loadingBanner = (
-      <View style={styles.loadingBanner}>
-        <ActivityIndicator size="small" color={colors.primary} />
-        <ThemedText style={styles.loadingText}>Searching games...</ThemedText>
-      </View>
-    );
-  }
-
-  let errorBanner: ReactNode = null;
-
-  if (error) {
-    errorBanner = (
-      <ThemedText style={[styles.errorText, { color: colors.error }]}>
-        Something went wrong. Please try again.
-      </ThemedText>
-    );
-  }
-
   let resultsContent: ReactNode = null;
 
   if (visibleResults.length > 0) {
@@ -203,6 +182,12 @@ export default function SearchScreen() {
           viewMode="list"
         />
       </View>
+    );
+  } else if (error) {
+    resultsContent = (
+      <ThemedText style={[styles.errorText, { color: colors.error }]}>
+        Something went wrong. Please try again.
+      </ThemedText>
     );
   }
 
@@ -289,10 +274,6 @@ export default function SearchScreen() {
             renderEndAccessory={renderSearchAccessory}
           />
         </View>
-
-        {loadingBanner}
-
-        {errorBanner}
 
         {resultsContent}
       </View>

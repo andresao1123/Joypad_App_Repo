@@ -2,7 +2,7 @@
 import { UserContext } from "@/contexts/userContext";
 import { useProfile } from "@/hooks/api/useProfile";
 import useColors from "@/hooks/useColors";
-import { Feather, Ionicons, MaterialIcons } from "@expo/vector-icons";
+import { Feather, Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useContext } from "react";
 
@@ -30,7 +30,7 @@ export default function ProfileMenuScreen() {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator />
+        <ActivityIndicator color={colors.tint} />
       </View>
     );
   }
@@ -38,7 +38,7 @@ export default function ProfileMenuScreen() {
   if (!user) {
     return (
       <View style={styles.center}>
-        <Text>No user found</Text>
+        <Text style={styles.emptyStateText}>No user found</Text>
       </View>
     );
   }
@@ -46,40 +46,62 @@ export default function ProfileMenuScreen() {
   return (
     <View style={styles.screen}>
       <View style={styles.left}>
-        <Pressable onPress={() => router.push("/profile/profileOverview")}>
-          <Text style={styles.menuText}>Overview</Text>
+        <Pressable
+          style={({ pressed }) => [
+            styles.menuButton,
+            pressed && styles.btnPressed,
+          ]}
+          onPress={() => router.push("/profile/profileOverview")}
+        >
+          <Text style={styles.menuButtonLabel}>Overview</Text>
         </Pressable>
 
         <Pressable
+          style={({ pressed }) => [
+            styles.menuButton,
+            pressed && styles.btnPressed,
+          ]}
           onPress={() => {
             /*  */
           }}
         >
-          <Text style={styles.menuText}>My games</Text>
+          <Text style={styles.menuButtonLabel}>My games</Text>
         </Pressable>
 
         <Pressable
+          style={({ pressed }) => [
+            styles.menuButton,
+            pressed && styles.btnPressed,
+          ]}
           onPress={() => {
             /*  */
           }}
         >
-          <Text style={styles.menuText}>Favorite Games</Text>
+          <Text style={styles.menuButtonLabel}>Favorite Games</Text>
         </Pressable>
 
         <Pressable
+          style={({ pressed }) => [
+            styles.menuButton,
+            pressed && styles.btnPressed,
+          ]}
           onPress={() => {
             /*  */
           }}
         >
-          <Text style={styles.menuText}>Reviews</Text>
+          <Text style={styles.menuButtonLabel}>Reviews</Text>
         </Pressable>
 
         <Pressable
+          style={({ pressed }) => [
+            styles.menuButton,
+            pressed && styles.btnPressed,
+          ]}
           onPress={() => {
             /*  */
           }}
         >
-          <Text style={styles.menuText}>Collections</Text>
+          <Text style={styles.menuButtonLabel}>Collections</Text>
         </Pressable>
       </View>
 
@@ -90,7 +112,7 @@ export default function ProfileMenuScreen() {
               <Image source={{ uri: imageUrl }} style={styles.avatar} />
             ) : (
               <View style={[styles.avatar, styles.avatarPlaceholder]}>
-                <Text style={{ fontSize: 20, color: "white" }}>
+                <Text style={styles.avatarInitials}>
                   {(user?.profile?.username ?? "").trim()?.[0]?.toUpperCase()
                     ?? user?.email?.[0]?.toUpperCase()
                     ?? "U"}
@@ -135,12 +157,16 @@ export default function ProfileMenuScreen() {
 
         <View style={styles.action}>
           <View style={styles.circle}>
-            <MaterialIcons name="feedback" size={24} color={colors.tint} />
+            <MaterialCommunityIcons
+              name="message-text-outline"
+              size={24}
+              color={colors.tint}
+            />
           </View>
           <Text style={styles.label}>Feedback</Text>
         </View>
 
-        <Pressable 
+        <Pressable
           style={({ pressed }) => [
             styles.action,
             pressed && styles.btnPressed,
@@ -156,50 +182,95 @@ export default function ProfileMenuScreen() {
   );
 }
 
-const styleCSS = (colors: ReturnType<typeof useColors>) =>  StyleSheet.create({
-  screen: { flex: 1, flexDirection: "row", padding: 16 },
-  left: {
-    flex: 1,
-    gap: 10,
-  },
-  right: { width: 90, alignItems: "center", gap: 18 },
+const styleCSS = (colors: ReturnType<typeof useColors>) =>
+  StyleSheet.create({
+    screen: {
+      flex: 1,
+      flexDirection: "row",
+      padding: 16,
+      backgroundColor: colors.background,
+    },
 
-  menuText: {
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.borderColor,
-    backgroundColor: "white",
-  },
-  bold: { fontWeight: "700" },
+    left: {
+      flex: 1,
+      gap: 12,
+    },
 
-  action: {
-    alignItems: "center",
-    gap: 4,
-  },
+    right: {
+      width: 96,
+      alignItems: "center",
+      gap: 18,
+    },
 
-  circle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.avaBorderColor,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
+    menuButton: {
+      paddingVertical: 14,
+      paddingHorizontal: 16,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.surfaceBorder,
+      backgroundColor: colors.surface,
+    },
 
-  label: { fontSize: 12, color: colors.label },
+    menuButtonLabel: {
+      color: colors.textSecondary,
+    },
 
-  center: { flex: 1, justifyContent: "center", alignItems: "center" },
+    action: {
+      alignItems: "center",
+      gap: 6,
+    },
 
-  avatar: { width: 100, height: 100 },
-  avatarPlaceholder: {
-    backgroundColor: colors.avaPlaceholder,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+    circle: {
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      backgroundColor: colors.surface,
+      alignItems: "center",
+      justifyContent: "center",
+      overflow: "hidden",
+      borderWidth: 1,
+      borderColor: colors.surfaceBorder,
+    },
 
-  btnPressed: { opacity: 0.75, transform: [{ scale: 0.98 }] },
-  btnDisabled: { opacity: 0.5 },
-});
+    label: {
+      fontSize: 12,
+      color: colors.textMuted,
+    },
+
+    center: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      backgroundColor: colors.background,
+    },
+
+    emptyStateText: {
+      color: colors.textSecondary,
+    },
+
+    avatar: {
+      width: 100,
+      height: 100,
+      borderRadius: 50,
+    },
+
+    avatarPlaceholder: {
+      backgroundColor: colors.avaPlaceholder,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+
+    avatarInitials: {
+      fontSize: 20,
+      color: colors.avaText,
+    },
+
+    btnPressed: {
+      opacity: 0.75,
+      transform: [{ scale: 0.98 }],
+    },
+
+    btnDisabled: {
+      opacity: 0.5,
+    },
+  });

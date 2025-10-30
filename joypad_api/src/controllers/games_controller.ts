@@ -1,15 +1,14 @@
-import { Request, Response } from "express";
 import axios from "axios";
+import { Request, Response } from "express";
+import { FavoriteListGame } from "../models/favorite_list_games";
 import {
-  Game,
   GameDetails,
   GamesResponse,
   GameStoreLinks,
   StoreResponse,
 } from "../models/game";
-import { Store } from "../models/store";
 import { Metadata } from "../models/metadata";
-import { FavoriteListGame } from "../models/favorite_list_games";
+import { Store } from "../models/store";
 
 const RAWG_KEY = process.env.RAWG_KEY;
 const RAWG_STORES_URL = `https://api.rawg.io`;
@@ -200,7 +199,7 @@ const buildFilterParams = (filters: any) => {
 
 */
 export const searchOrFilterGames = async (req: Request, res: Response) => {
-  const { query, filters,ordering } = req.body;
+  const { query, filters, ordering } = req.body;
   try {
     let filterParams = new URLSearchParams();
     filterParams.append("key", RAWG_KEY!);
@@ -213,11 +212,11 @@ export const searchOrFilterGames = async (req: Request, res: Response) => {
         filterParams.append(key, value);
       }
     }
-    if(ordering && ordering.trim()!==""){
+    if (ordering && ordering.trim() !== "") {
       filterParams.append("ordering", ordering);
     }
 
-    console.log(`${RAWG_STORES_URL}/api/games?${filterParams.toString()}`)
+    console.log(`${RAWG_STORES_URL}/api/games?${filterParams.toString()}`);
 
     let response = await axios.get(
       `${RAWG_STORES_URL}/api/games?${filterParams.toString()}&page_size=40&search_exact=true`
@@ -279,12 +278,11 @@ export const addUserFavoriteGame = async (req: Request, res: Response) => {
       message: "userId and gameId are required",
     });
   }
-  try{
-
+  try {
     const existingGame = await FavoriteListGame.findOne({
-      where: { user_id: userId,  game_id: gameId },
+      where: { user_id: userId, game_id: gameId },
     });
-    
+
     if (existingGame) {
       return res.status(409).json({
         success: false,
@@ -294,15 +292,14 @@ export const addUserFavoriteGame = async (req: Request, res: Response) => {
 
     const gameDetails = await axios.get(
       `${RAWG_STORES_URL}/api/games/${gameId}?key=${RAWG_KEY}`
-    )
-    
-    if(!gameDetails){
+    );
+
+    if (!gameDetails) {
       return res.status(404).json({
         success: false,
         message: "Game not found",
       });
     }
-    
 
     var favoriteGame = await FavoriteListGame.create({
       user_id: userId,
@@ -315,31 +312,29 @@ export const addUserFavoriteGame = async (req: Request, res: Response) => {
       success: true,
       data: favoriteGame,
     });
-
-  }
-  catch (error: any) {
+  } catch (error: any) {
     console.error("error:", error.message || error);
     res.status(500).json({
       success: false,
       message: "Failed to add favorite game",
     });
   }
-}
+};
 
 export const removeUserFavoriteGame = async (req: Request, res: Response) => {
-  const { userId, gameId } = req.body;  
+  const { userId, gameId } = req.body;
   if (!userId || !gameId) {
     return res.status(400).json({
       success: false,
       message: "userId and gameId are required",
     });
   }
-  try{
+  try {
     const deletedCount = await FavoriteListGame.destroy({
       where: { user_id: userId, game_id: gameId },
     });
-    if(deletedCount===0){
-      return  res.status(404).json({
+    if (deletedCount === 0) {
+      return res.status(404).json({
         success: false,
         message: "Favorite game not found",
       });
@@ -348,12 +343,11 @@ export const removeUserFavoriteGame = async (req: Request, res: Response) => {
       success: true,
       message: "Favorite game removed successfully",
     });
-  }
-  catch (error: any) {
+  } catch (error: any) {
     console.error("error:", error.message || error);
     res.status(500).json({
       success: false,
       message: "Failed to remove favorite game",
     });
   }
-}
+};

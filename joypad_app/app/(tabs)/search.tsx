@@ -84,9 +84,10 @@ export default function SearchScreen() {
 
   const hasMoreResults = visibleResults.length < allResults.length;
 
-  const isInitialLoading = isPending;
-  const isRefreshing = isFetching && Boolean(data);
-  const isSearchInFlight = isInitialLoading || isRefreshing;
+  const hasActiveQuery = submittedQueryValue.length > 0;
+  const isInitialLoading = hasActiveQuery && isPending;
+  const isRefreshing = hasActiveQuery && isFetching && Boolean(data);
+  const isSearchInFlight = hasActiveQuery && (isInitialLoading || isRefreshing);
 
   const handleSearchSubmit = () => {
     const normalizedValue = searchInputValue.trim();

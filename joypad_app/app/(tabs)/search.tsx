@@ -5,8 +5,9 @@ import TextField from "@/components/ui/TextField";
 import useGameSearch from "@/hooks/joypad_api/useGameSearch";
 import useColors from "@/hooks/useColors";
 import { Game } from "@/models/Game";
-import { router } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import { router } from "expo-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
@@ -15,7 +16,6 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 
 const RESULTS_STEP = 10;
 
@@ -25,13 +25,7 @@ export default function SearchScreen() {
   const [submittedQueryValue, setSubmittedQueryValue] = useState("");
   const [visibleResultsCount, setVisibleResultsCount] = useState(RESULTS_STEP);
 
-  const {
-    data,
-    isPending,
-    isFetching,
-    error,
-    refetch,
-  } = useGameSearch({
+  const { data, isPending, isFetching, error, refetch } = useGameSearch({
     query: submittedQueryValue,
     ordering: "-rating",
   });
@@ -92,6 +86,7 @@ export default function SearchScreen() {
 
   const isInitialLoading = isPending;
   const isRefreshing = isFetching && Boolean(data);
+  const isSearchInFlight = isInitialLoading || isRefreshing;
 
   const handleSearchSubmit = () => {
     const normalizedValue = searchInputValue.trim();
@@ -122,33 +117,52 @@ export default function SearchScreen() {
   };
 
   const handleGamePress = (gameItem: Game) => {
-    router.push({ pathname: "/game/[id]", params: { id: String(gameItem.id) } });
+    router.push({
+      pathname: "/game/[id]",
+      params: { id: String(gameItem.id) },
+    });
   };
 
   const renderSearchAccessory = () => {
-    const isDisabled = searchInputValue.trim().length === 0;
+    const trimmedValue = searchInputValue.trim();
+    const isInputEmpty = trimmedValue.length === 0;
+    const isButtonDisabled = isInputEmpty || isSearchInFlight;
+
+    let buttonOpacity = 1;
+    if (isInputEmpty) {
+      buttonOpacity = 0.6;
+    }
+
+    let arrowColor = colors.primary;
+    if (isInputEmpty) {
+      arrowColor = colors.tertiary;
+    }
+
+    let accessoryContent: ReactNode = (
+      <Ionicons name="arrow-forward" size={18} color={arrowColor} />
+    );
+
+    if (isSearchInFlight) {
+      accessoryContent = (
+        <ActivityIndicator size="small" color={colors.primary} />
+      );
+    }
 
     return (
       <Pressable
         accessibilityRole="button"
         onPress={handleSearchSubmit}
-        disabled={isDisabled}
+        disabled={isButtonDisabled}
         style={({ pressed }) => [
           styles.searchActionButton,
           {
-            backgroundColor: pressed
-              ? colors.primary
-              : colors.background,
+            backgroundColor: pressed ? colors.primary : colors.background,
             borderColor: colors.primary,
-            opacity: isDisabled ? 0.6 : 1,
+            opacity: buttonOpacity,
           },
         ]}
       >
-        <Ionicons
-          name="arrow-forward"
-          size={18}
-          color={isDisabled ? colors.tertiary : colors.primary}
-        />
+        {accessoryContent}
       </Pressable>
     );
   };
@@ -204,7 +218,8 @@ export default function SearchScreen() {
           No games matched your search
         </ThemedText>
         <ThemedText style={styles.emptyMessage}>
-          Try refining your keywords, exploring a different platform, or searching by genre to uncover more results.
+          Try refining your keywords, exploring a different platform, or
+          searching by genre to uncover more results.
         </ThemedText>
       </View>
     );
@@ -214,10 +229,7 @@ export default function SearchScreen() {
     resultsContent = (
       <View style={styles.placeholderContainer}>
         <View
-          style={[
-            styles.placeholderBadge,
-            { backgroundColor: colors.primary },
-          ]}
+          style={[styles.placeholderBadge, { backgroundColor: colors.primary }]}
         >
           <Ionicons name="compass" size={20} color={colors.background} />
         </View>
@@ -225,7 +237,8 @@ export default function SearchScreen() {
           Start with a favorite series or genre
         </ThemedText>
         <ThemedText style={styles.placeholderMessage}>
-          Unsure where to begin? Try searching for action adventures, cozy indie hits, or the platform you play on the most.
+          Unsure where to begin? Try searching for action adventures, cozy indie
+          hits, or the platform you play on the most.
         </ThemedText>
       </View>
     );
@@ -254,9 +267,6 @@ export default function SearchScreen() {
             </View>
             <ThemedText type="title" style={styles.heroTitle}>
               Discover your next adventure
-            </ThemedText>
-            <ThemedText style={styles.heroSubtitle}>
-              Search across thousands of titles by name, genre, or platform and dive into the details instantly.
             </ThemedText>
           </View>
         </LinearGradient>
@@ -295,29 +305,28 @@ const styles = StyleSheet.create({
   },
   heroContainer: {
     marginHorizontal: 20,
-    marginTop: 24,
-    borderRadius: 24,
-    padding: 24,
+    marginTop: 18,
+    borderRadius: 20,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
   },
   heroContent: {
-    alignItems: "flex-start",
-    gap: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
   },
   heroIconWrapper: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     borderWidth: 1,
     justifyContent: "center",
     alignItems: "center",
   },
   heroTitle: {
-    fontSize: 28,
-    lineHeight: 34,
-  },
-  heroSubtitle: {
-    fontSize: 16,
-    opacity: 0.85,
+    flex: 1,
+    fontSize: 24,
+    lineHeight: 28,
   },
   searchBarContainer: {
     marginTop: 28,
@@ -399,4 +408,3 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
 });
-

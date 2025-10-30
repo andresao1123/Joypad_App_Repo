@@ -1,10 +1,11 @@
 // import UserProfile from "@/components/profile/UserProfile"; // component to get data from API example can be change later
+import ConnectTwoFaSheet from "@/components/profile/ConnectTwoFaSheet";
 import { UserContext } from "@/contexts/userContext";
 import { useProfile } from "@/hooks/api/useProfile";
 import useColors from "@/hooks/useColors";
-import { Feather, Ionicons, MaterialIcons } from "@expo/vector-icons";
+import { Feather, Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React, { useContext } from "react";
+import React, { useContext, useState } from "react";
 
 import {
   ActivityIndicator,
@@ -20,17 +21,25 @@ export default function ProfileMenuScreen() {
   const { logOut } = useContext(UserContext);
   const colors = useColors();
   const styles = styleCSS(colors);
-
+  const [isConnectTwoFaVisible, setIsConnectTwoFaVisible] = useState(false);
 
   const handleLogoutPress = async () => {
     await logOut();
     router.replace("/auth/login");
   };
 
+  const openConnectTwoFaSheet = () => {
+    setIsConnectTwoFaVisible(true);
+  };
+
+  const closeConnectTwoFaSheet = () => {
+    setIsConnectTwoFaVisible(false);
+  };
+
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator />
+        <ActivityIndicator color={colors.tint} />
       </View>
     );
   }
@@ -38,168 +47,274 @@ export default function ProfileMenuScreen() {
   if (!user) {
     return (
       <View style={styles.center}>
-        <Text>No user found</Text>
+        <Text style={styles.emptyStateText}>No user found</Text>
       </View>
     );
   }
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.left}>
-        <Pressable onPress={() => router.push("/profile/profileOverview")}>
-          <Text style={styles.menuText}>Overview</Text>
-        </Pressable>
+    <>
+      <View style={styles.screen}>
+        <View style={styles.left}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.menuButton,
+              pressed && styles.btnPressed,
+            ]}
+            onPress={() => router.push("/profile/profileOverview")}
+          >
+            <Text style={styles.menuButtonLabel}>Overview</Text>
+          </Pressable>
 
-        <Pressable
-          onPress={() => {
-            /*  */
-          }}
-        >
-          <Text style={styles.menuText}>My games</Text>
-        </Pressable>
+          <Pressable
+            style={({ pressed }) => [
+              styles.menuButton,
+              pressed && styles.btnPressed,
+            ]}
+            onPress={() => {
+              /*  */
+            }}
+          >
+            <Text style={styles.menuButtonLabel}>My games</Text>
+          </Pressable>
 
-        <Pressable
-          onPress={() => {
-            /*  */
-          }}
-        >
-          <Text style={styles.menuText}>Favorite Games</Text>
-        </Pressable>
+          <Pressable
+            style={({ pressed }) => [
+              styles.menuButton,
+              pressed && styles.btnPressed,
+            ]}
+            onPress={() => {
+              /*  */
+            }}
+          >
+            <Text style={styles.menuButtonLabel}>Favorite Games</Text>
+          </Pressable>
 
-        <Pressable
-          onPress={() => {
-            /*  */
-          }}
-        >
-          <Text style={styles.menuText}>Reviews</Text>
-        </Pressable>
+          <Pressable
+            style={({ pressed }) => [
+              styles.menuButton,
+              pressed && styles.btnPressed,
+            ]}
+            onPress={() => {
+              /*  */
+            }}
+          >
+            <Text style={styles.menuButtonLabel}>Reviews</Text>
+          </Pressable>
 
-        <Pressable
-          onPress={() => {
-            /*  */
-          }}
-        >
-          <Text style={styles.menuText}>Collections</Text>
-        </Pressable>
-      </View>
+          <Pressable
+            style={({ pressed }) => [
+              styles.menuButton,
+              pressed && styles.btnPressed,
+            ]}
+            onPress={() => {
+              /*  */
+            }}
+          >
+            <Text style={styles.menuButtonLabel}>Collections</Text>
+          </Pressable>
 
-      <View style={styles.right}>
-        <View style={styles.action}>
-          <View style={styles.circle}>
-            {imageUrl ? (
-              <Image source={{ uri: imageUrl }} style={styles.avatar} />
-            ) : (
-              <View style={[styles.avatar, styles.avatarPlaceholder]}>
-                <Text style={{ fontSize: 20, color: "white" }}>
-                  {(user?.profile?.username ?? "").trim()?.[0]?.toUpperCase()
-                    ?? user?.email?.[0]?.toUpperCase()
-                    ?? "U"}
-                </Text>
-              </View>
-            )}
-          </View>
+          <Pressable
+            style={({ pressed }) => [
+              styles.menuButton,
+              styles.connectButton,
+              pressed && styles.btnPressed,
+            ]}
+            onPress={openConnectTwoFaSheet}
+          >
+            <Text style={styles.connectButtonLabel}>Connect 2FA</Text>
+          </Pressable>
         </View>
 
-        {/* <View style={styles.action}>
-          <View style={styles.circle}>
-            <Feather name="plus" size={24} color={colors.tint}/>
+        <View style={styles.right}>
+          <View style={styles.action}>
+            <View style={styles.circle}>
+              {imageUrl ? (
+                <Image source={{ uri: imageUrl }} style={styles.avatar} />
+              ) : (
+                <View style={[styles.avatar, styles.avatarPlaceholder]}>
+                  <Text style={styles.avatarInitials}>
+                    {(user?.profile?.username ?? "")
+                      .trim()?.[0]
+                      ?.toUpperCase() ??
+                      user?.email?.[0]?.toUpperCase() ??
+                      "U"}
+                  </Text>
+                </View>
+              )}
+            </View>
           </View>
-          <Text style={styles.label}>Add</Text>
-        </View> */}
 
-        <Pressable
-          style={({ pressed }) => [
-            styles.action,
-            pressed && styles.btnPressed,
-          ]}
-          onPress={() => router.push("/profile/notification")}
-        >
-          <View style={styles.circle}>
-            <Ionicons name="notifications-outline" size={24} color={colors.tint} />
-          </View>
-          <Text style={styles.label}>Notifications</Text>
-        </Pressable>
+          {/* <View style={styles.action}>
+            <View style={styles.circle}>
+              <Feather name="plus" size={24} color={colors.tint}/>
+            </View>
+            <Text style={styles.label}>Add</Text>
+          </View> */}
 
-        <Pressable
-          style={({ pressed }) => [
-            styles.action,
-            pressed && styles.btnPressed,
-          ]}
-          onPress={() => router.push("/profile/updateProfile")}
-        >
-          <View style={styles.circle}>
-            <Feather name="edit-3" size={20} color={colors.tint} />
-          </View>
-          <Text style={styles.label}>Edit Profile</Text>
-        </Pressable>
+          <Pressable
+            style={({ pressed }) => [
+              styles.action,
+              pressed && styles.btnPressed,
+            ]}
+            onPress={() => router.push("/profile/notification")}
+          >
+            <View style={styles.circle}>
+              <Ionicons
+                name="notifications-outline"
+                size={24}
+                color={colors.tint}
+              />
+            </View>
+            <Text style={styles.label}>Notifications</Text>
+          </Pressable>
 
-        <View style={styles.action}>
-          <View style={styles.circle}>
-            <MaterialIcons name="feedback" size={24} color={colors.tint} />
+          <Pressable
+            style={({ pressed }) => [
+              styles.action,
+              pressed && styles.btnPressed,
+            ]}
+            onPress={() => router.push("/profile/updateProfile")}
+          >
+            <View style={styles.circle}>
+              <Feather name="edit-3" size={20} color={colors.tint} />
+            </View>
+            <Text style={styles.label}>Edit Profile</Text>
+          </Pressable>
+
+          <View style={styles.action}>
+            <View style={styles.circle}>
+              <MaterialCommunityIcons
+                name="message-text-outline"
+                size={24}
+                color={colors.tint}
+              />
+            </View>
+            <Text style={styles.label}>Feedback</Text>
           </View>
-          <Text style={styles.label}>Feedback</Text>
+
+          <Pressable
+            style={({ pressed }) => [
+              styles.action,
+              pressed && styles.btnPressed,
+            ]}
+            onPress={handleLogoutPress}
+          >
+            <View style={styles.circle}>
+              <Feather name="log-out" size={24} color={colors.error} />
+            </View>
+            <Text style={styles.label}>Log out</Text>
+          </Pressable>
         </View>
-
-        <Pressable 
-          style={({ pressed }) => [
-            styles.action,
-            pressed && styles.btnPressed,
-          ]}
-          onPress={handleLogoutPress}>
-          <View style={styles.circle}>
-            <Feather name="log-out" size={24} color={colors.error} />
-          </View>
-          <Text style={styles.label}>Log out</Text>
-        </Pressable>
       </View>
-    </View>
+
+      <ConnectTwoFaSheet
+        visible={isConnectTwoFaVisible}
+        onClose={closeConnectTwoFaSheet}
+      />
+    </>
   );
 }
 
-const styleCSS = (colors: ReturnType<typeof useColors>) =>  StyleSheet.create({
-  screen: { flex: 1, flexDirection: "row", padding: 16 },
-  left: {
-    flex: 1,
-    gap: 10,
-  },
-  right: { width: 90, alignItems: "center", gap: 18 },
+const styleCSS = (colors: ReturnType<typeof useColors>) =>
+  StyleSheet.create({
+    screen: {
+      flex: 1,
+      flexDirection: "row",
+      padding: 16,
+      backgroundColor: colors.background,
+    },
 
-  menuText: {
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.borderColor,
-    backgroundColor: "white",
-  },
-  bold: { fontWeight: "700" },
+    left: {
+      flex: 1,
+      gap: 12,
+    },
 
-  action: {
-    alignItems: "center",
-    gap: 4,
-  },
+    right: {
+      width: 96,
+      alignItems: "center",
+      gap: 18,
+    },
 
-  circle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.avaBorderColor,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
+    menuButton: {
+      paddingVertical: 14,
+      paddingHorizontal: 16,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.surfaceBorder,
+      backgroundColor: colors.surface,
+    },
 
-  label: { fontSize: 12, color: colors.label },
+    menuButtonLabel: {
+      color: colors.textSecondary,
+    },
 
-  center: { flex: 1, justifyContent: "center", alignItems: "center" },
+    connectButton: {
+      borderColor: colors.primary,
+      backgroundColor: colors.background,
+    },
 
-  avatar: { width: 100, height: 100 },
-  avatarPlaceholder: {
-    backgroundColor: colors.avaPlaceholder,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+    connectButtonLabel: {
+      color: colors.primary,
+      fontWeight: "600",
+    },
 
-  btnPressed: { opacity: 0.75, transform: [{ scale: 0.98 }] },
-  btnDisabled: { opacity: 0.5 },
-});
+    action: {
+      alignItems: "center",
+      gap: 6,
+    },
+
+    circle: {
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      backgroundColor: colors.surface,
+      alignItems: "center",
+      justifyContent: "center",
+      overflow: "hidden",
+      borderWidth: 1,
+      borderColor: colors.surfaceBorder,
+    },
+
+    label: {
+      fontSize: 12,
+      color: colors.textMuted,
+    },
+
+    center: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      backgroundColor: colors.background,
+    },
+
+    emptyStateText: {
+      color: colors.textSecondary,
+    },
+
+    avatar: {
+      width: 100,
+      height: 100,
+      borderRadius: 50,
+    },
+
+    avatarPlaceholder: {
+      backgroundColor: colors.avaPlaceholder,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+
+    avatarInitials: {
+      fontSize: 20,
+      color: colors.avaText,
+    },
+
+    btnPressed: {
+      opacity: 0.75,
+      transform: [{ scale: 0.98 }],
+    },
+
+    btnDisabled: {
+      opacity: 0.5,
+    },
+  });

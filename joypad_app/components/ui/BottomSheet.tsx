@@ -5,8 +5,10 @@ import {
   Animated,
   Dimensions,
   Easing,
+  KeyboardAvoidingView,
   Modal,
   PanResponder,
+  Platform,
   Pressable,
   StyleSheet,
   View,
@@ -31,6 +33,10 @@ export default function BottomSheet({
   const translateY = useRef(new Animated.Value(screenHeight)).current;
   const backdropOpacity = useRef(new Animated.Value(0)).current;
   const dragY = useRef(new Animated.Value(0)).current;
+  const keyboardVerticalOffset = useMemo(
+    () => (Platform.OS === "ios" ? 32 : 0),
+    []
+  );
 
   useEffect(() => {
     if (visible) {
@@ -123,7 +129,11 @@ export default function BottomSheet({
       animationType="none"
       onRequestClose={onClose}
     >
-      <View style={styles.wrapper}>
+      <KeyboardAvoidingView
+        style={styles.wrapper}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={keyboardVerticalOffset}
+      >
         <Pressable style={styles.backdrop} onPress={onClose}>
           <Animated.View style={{ flex: 1, opacity: backdropOpacity }}>
             <BlurView
@@ -159,7 +169,7 @@ export default function BottomSheet({
 
           <View style={styles.content}>{children}</View>
         </Animated.View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

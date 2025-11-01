@@ -1,5 +1,8 @@
 // import UserProfile from "@/components/profile/UserProfile"; // component to get data from API example can be change later
-import ConnectTwoFaSheet from "@/components/profile/ConnectTwoFaSheet";
+import TwoFaCodeSheet from "@/components/profile/TwoFaCodeSheet";
+import TwoFaInfoSheet, {
+  TwoFaOtpCreationResult,
+} from "@/components/profile/TwoFaInfoSheet";
 import { UserContext } from "@/contexts/userContext";
 import { useProfile } from "@/hooks/api/useProfile";
 import useColors from "@/hooks/useColors";
@@ -7,6 +10,7 @@ import { Feather, Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useContext, useState } from "react";
 
+import { User } from "@/models/user";
 import {
   ActivityIndicator,
   Image,
@@ -18,22 +22,50 @@ import {
 
 export default function ProfileMenuScreen() {
   const { user, loading, imageUrl } = useProfile();
-  const { logOut } = useContext(UserContext);
+  const { logOut, setUser } = useContext(UserContext);
   const colors = useColors();
   const styles = styleCSS(colors);
-  const [isConnectTwoFaVisible, setIsConnectTwoFaVisible] = useState(false);
+  const [isTwoFaInfoVisible, setIsTwoFaInfoVisible] = useState(false);
+  const [isTwoFaCodeVisible, setIsTwoFaCodeVisible] = useState(false);
+  const [twoFaFactorSid, setTwoFaFactorSid] = useState<string | null>(null);
+  const [twoFaBindingUri, setTwoFaBindingUri] = useState<string | null>(null);
+  const [twoFaBindingSecret, setTwoFaBindingSecret] = useState<string | null>(
+    null
+  );
 
   const handleLogoutPress = async () => {
     await logOut();
     router.replace("/auth/login");
   };
 
-  const openConnectTwoFaSheet = () => {
-    setIsConnectTwoFaVisible(true);
+  const openTwoFaInfoSheet = () => {
+    setIsTwoFaInfoVisible(true);
   };
 
-  const closeConnectTwoFaSheet = () => {
-    setIsConnectTwoFaVisible(false);
+  const closeTwoFaInfoSheet = () => {
+    setIsTwoFaInfoVisible(false);
+  };
+
+  const closeTwoFaCodeSheet = () => {
+    setIsTwoFaCodeVisible(false);
+    setTwoFaFactorSid(null);
+    setTwoFaBindingUri(null);
+    setTwoFaBindingSecret(null);
+  };
+
+  const handleTwoFaOtpCreated = (result: TwoFaOtpCreationResult) => {
+    if (result.user) {
+      setUser(result.user);
+    }
+
+    setTwoFaFactorSid(result.factorSid);
+    setTwoFaBindingUri(result.bindingUri);
+    setTwoFaBindingSecret(result.bindingSecret);
+    setIsTwoFaCodeVisible(true);
+  };
+
+  const handleTwoFaEnabled = (enabledUser: User) => {
+    setUser(enabledUser);
   };
 
   if (loading) {
@@ -120,7 +152,7 @@ export default function ProfileMenuScreen() {
               styles.connectButton,
               pressed && styles.btnPressed,
             ]}
-            onPress={openConnectTwoFaSheet}
+            onPress={openTwoFaInfoSheet}
           >
             <Text style={styles.connectButtonLabel}>Connect 2FA</Text>
           </Pressable>
@@ -208,9 +240,21 @@ export default function ProfileMenuScreen() {
         </View>
       </View>
 
-      <ConnectTwoFaSheet
-        visible={isConnectTwoFaVisible}
-        onClose={closeConnectTwoFaSheet}
+      <TwoFaInfoSheet
+        visible={isTwoFaInfoVisible}
+        onClose={closeTwoFaInfoSheet}
+        userId={user?.id ?? null}
+        onOtpCreated={handleTwoFaOtpCreated}
+      />
+
+      <TwoFaCodeSheet
+        visible={isTwoFaCodeVisible}
+        onClose={closeTwoFaCodeSheet}
+        factorSid={twoFaFactorSid}
+        userId={user?.id ?? null}
+        onEnabled={handleTwoFaEnabled}
+        bindingUri={twoFaBindingUri}
+        bindingSecret={twoFaBindingSecret}
       />
     </>
   );

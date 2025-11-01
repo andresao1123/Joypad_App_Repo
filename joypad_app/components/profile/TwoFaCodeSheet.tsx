@@ -1,25 +1,38 @@
 import BottomSheet from "@/components/ui/BottomSheet";
 import Button from "@/components/ui/Button";
+import { useToast } from "@/components/ui/Toast";
+import { authenticatedFetch } from "@/hooks/joypad_api/client/auth";
 import useColors from "@/hooks/useColors";
+import { User } from "@/models/user";
 import React, { useCallback, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { OtpInput } from "react-native-otp-entry";
 
-type ConnectTwoFaSheetProps = {
+type TwoFaCodeSheetProps = {
   visible: boolean;
   onClose: () => void;
-  onSubmit?: (otpValue: string) => void;
+  factorSid: string | null;
+  userId: string | null;
+  onEnabled: (user: User) => void;
+  bindingUri?: string | null;
+  bindingSecret?: string | null;
 };
 
-const ConnectTwoFaSheet = ({
+const TwoFaCodeSheet = ({
   visible,
   onClose,
-  onSubmit,
-}: ConnectTwoFaSheetProps) => {
+  factorSid,
+  userId,
+  onEnabled,
+  bindingUri,
+  bindingSecret,
+}: TwoFaCodeSheetProps) => {
   const colors = useColors();
+  const { show } = useToast();
 
   const [otpValue, setOtpValue] = useState("");
   const [hasOtpError, setHasOtpError] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -59,6 +72,7 @@ const ConnectTwoFaSheet = ({
   const handleClose = useCallback(() => {
     setOtpValue("");
     setHasOtpError(false);
+    setIsSubmitting(false);
 
     onClose();
   }, [onClose]);
@@ -74,32 +88,85 @@ const ConnectTwoFaSheet = ({
     [hasOtpError]
   );
 
-  const handleSubmit = useCallback(() => {
+  const handleSubmit = useCallback(async () => {
     if (!isOtpComplete) {
       setHasOtpError(true);
       return;
     }
 
-    const submittedCode = otpValue;
-
-    if (hasOtpError) {
-      setHasOtpError(false);
+    if (!factorSid || !userId) {
+      setHasOtpError(true);
+      show("Unable to verify the code. Please restart the activation flow.", "error");
+      return;
     }
 
-    if (onSubmit) {
-      onSubmit(submittedCode);
-    }
+    setIsSubmitting(true);
 
-    handleClose();
-  }, [handleClose, hasOtpError, isOtpComplete, onSubmit, otpValue]);
+    try {
+      if (hasOtpError) {
+        setHasOtpError(false);
+      }
+
+      const response = await authenticatedFetch("/settings/enable-otp", {
+        method: "POST",
+        body: {
+          user_id: userId,
+          factor_sid: factorSid,
+          code: otpValue,
+        },
+      });
+
+      if (!response || !response.success) {
+        setHasOtpError(true);
+
+        const message = response?.message ?? "Invalid verification code. Try again.";
+        show(message, "error");
+        return;
+      }
+
+      if (response.user) {
+        onEnabled(response.user);
+      }
+
+      show("Two factor authentication enabled", "success");
+      handleClose();
+    } catch (error: any) {
+      setHasOtpError(true);
+
+      const message = error?.message ?? "Failed to enable two factor authentication.";
+      show(message, "error");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }, [factorSid, handleClose, hasOtpError, isOtpComplete, onEnabled, otpValue, show, userId]);
 
   let errorMessageComponent: React.ReactNode = null;
 
   if (hasOtpError) {
     errorMessageComponent = (
-      <Text style={styles.errorMessage}>
-        Please enter the complete six digit code.
-      </Text>
+      <Text style={styles.errorMessage}>Please enter a valid six digit code.</Text>
+    );
+  }
+
+  let bindingInfoComponent: React.ReactNode = null;
+
+  if (bindingUri || bindingSecret) {
+    bindingInfoComponent = (
+      <View style={styles.bindingContainer}>
+        <Text style={styles.bindingTitle}>Set up your authenticator</Text>
+
+        {bindingUri ? (
+          <Text style={styles.bindingValue} selectable>
+            {bindingUri}
+          </Text>
+        ) : null}
+
+        {bindingSecret ? (
+          <Text style={styles.bindingValue} selectable>
+            {bindingSecret}
+          </Text>
+        ) : null}
+      </View>
     );
   }
 
@@ -107,17 +174,18 @@ const ConnectTwoFaSheet = ({
     <BottomSheet
       visible={visible}
       onClose={handleClose}
-      maxHeightPercent={0.56}
+      maxHeightPercent={0.66}
     >
       <View style={styles.container}>
         <View style={styles.header}>
-          <Text style={styles.title}>Connect two factor authentication</Text>
+          <Text style={styles.title}>Enter authenticator code</Text>
 
           <Text style={styles.description}>
-            Secure your account with a six digit code from your authenticator
-            app.
+            Open your authenticator app, add Joypad if needed, and type the six digit code to finish enabling two factor authentication.
           </Text>
         </View>
+
+        {bindingInfoComponent}
 
         <View style={styles.otpWrapper}>
           <OtpInput
@@ -134,9 +202,10 @@ const ConnectTwoFaSheet = ({
         </View>
 
         <Button
-          title="Connect authenticator"
+          title="Activate 2FA"
           onPress={handleSubmit}
-          disabled={!isOtpComplete}
+          disabled={!isOtpComplete || isSubmitting}
+          loading={isSubmitting}
           size="lg"
         />
       </View>
@@ -144,7 +213,7 @@ const ConnectTwoFaSheet = ({
   );
 };
 
-export default ConnectTwoFaSheet;
+export default TwoFaCodeSheet;
 
 const createStyles = (colors: ReturnType<typeof useColors>) =>
   StyleSheet.create({
@@ -155,13 +224,6 @@ const createStyles = (colors: ReturnType<typeof useColors>) =>
     header: {
       gap: 12,
     },
-    indicator: {
-      width: 48,
-      height: 48,
-      borderRadius: 24,
-      opacity: 0.12,
-      alignSelf: "flex-start",
-    },
     title: {
       fontSize: 20,
       fontWeight: "700",
@@ -171,6 +233,23 @@ const createStyles = (colors: ReturnType<typeof useColors>) =>
       fontSize: 14,
       color: colors.textSecondary,
       lineHeight: 20,
+    },
+    bindingContainer: {
+      gap: 12,
+      padding: 16,
+      borderRadius: 12,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.surfaceBorder,
+    },
+    bindingTitle: {
+      fontSize: 15,
+      fontWeight: "600",
+      color: colors.text,
+    },
+    bindingValue: {
+      fontSize: 13,
+      color: colors.textSecondary,
     },
     otpWrapper: {
       gap: 10,

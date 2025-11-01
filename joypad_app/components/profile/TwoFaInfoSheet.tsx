@@ -1,12 +1,14 @@
 import BottomSheet from "@/components/ui/BottomSheet";
 import Button from "@/components/ui/Button";
+import Divider from "@/components/ui/Divider";
 import { useToast } from "@/components/ui/Toast";
 import { authenticatedFetch } from "@/hooks/joypad_api/client/auth";
 import useColors from "@/hooks/useColors";
 import { User } from "@/models/user";
+import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Linking, StyleSheet, Text, View } from "react-native";
+import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { OtpInput } from "react-native-otp-entry";
 
 type TwoFaInfoSheetProps = {
@@ -322,7 +324,7 @@ const TwoFaInfoSheet = ({
 
         <View style={styles.guide}>
           <Text style={styles.guideItem}>
-            1. Open Google Authenticator or your preferred 2FA app.
+            1. Open Google Authenticator app.
           </Text>
           <Text style={styles.guideItem}>
             2. Add a new account and choose enter setup key.
@@ -344,21 +346,31 @@ const TwoFaInfoSheet = ({
             />
           ) : null}
 
+          {bindingUri && bindingSecret ? (
+            <Divider icon="key" iconSize={18} />
+          ) : null}
+
           {bindingSecret ? (
             <View style={styles.bindingSecretBox}>
-              <Text style={styles.bindingSecretLabel}>Setup key</Text>
-              <Text style={styles.bindingSecretValue} selectable>
-                {bindingSecret}
+              <Text style={styles.bindingSecretLabel}>
+                Or manually using setup key
               </Text>
-              <Button
-                title="Copy setup key"
-                onPress={handleCopyBindingSecret}
-                disabled={isCopyingBindingSecret || isVerifying}
-                loading={isCopyingBindingSecret}
-                variant="outlined"
-                size="md"
-                style={styles.bindingButton}
-              />
+              <View style={styles.bindingSecretRow}>
+                <Text style={styles.bindingSecretValue} selectable>
+                  {bindingSecret}
+                </Text>
+                <Pressable
+                  onPress={handleCopyBindingSecret}
+                  disabled={isCopyingBindingSecret || isVerifying}
+                  style={styles.copyButton}
+                >
+                  <Ionicons
+                    name="copy-outline"
+                    size={20}
+                    color={colors.primary}
+                  />
+                </Pressable>
+              </View>
             </View>
           ) : null}
         </View>
@@ -414,83 +426,92 @@ export default TwoFaInfoSheet;
 const createStyles = (colors: ReturnType<typeof useColors>) =>
   StyleSheet.create({
     container: {
-      gap: 24,
-      paddingBottom: 16,
+      gap: 16,
+      paddingBottom: 12,
     },
     header: {
-      gap: 12,
+      gap: 8,
     },
     title: {
-      fontSize: 20,
-      fontWeight: "700",
+      fontSize: 18,
+      fontWeight: "600",
       color: colors.text,
+      lineHeight: 24,
     },
     subtitle: {
-      fontSize: 14,
+      fontSize: 13,
       color: colors.textSecondary,
-      lineHeight: 20,
+      lineHeight: 18,
     },
     steps: {
-      gap: 8,
-      padding: 16,
-      borderRadius: 12,
+      gap: 6,
+      padding: 12,
+      borderRadius: 10,
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.surfaceBorder,
     },
     stepText: {
-      fontSize: 13,
+      fontSize: 12,
       color: colors.textSecondary,
-      lineHeight: 18,
+      lineHeight: 16,
     },
     guide: {
-      gap: 10,
-      padding: 16,
-      borderRadius: 12,
+      gap: 8,
+      padding: 12,
+      borderRadius: 10,
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.surfaceBorder,
     },
     guideItem: {
-      fontSize: 13,
+      fontSize: 12,
       color: colors.textSecondary,
-      lineHeight: 19,
+      lineHeight: 17,
     },
     bindingBox: {
-      gap: 12,
+      gap: 10,
     },
     bindingButton: {
-      height: 52,
+      height: 48,
     },
     bindingSecretBox: {
       gap: 6,
-      padding: 14,
-      borderRadius: 12,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.surfaceBorder,
+      padding: 12,
+      paddingTop: 0,
     },
     bindingSecretLabel: {
-      fontSize: 13,
+      fontSize: 12,
       fontWeight: "600",
       color: colors.text,
+      lineHeight: 16,
     },
     bindingSecretValue: {
-      fontSize: 13,
+      fontSize: 12,
       color: colors.textSecondary,
+      lineHeight: 16,
+    },
+    bindingSecretRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    copyButton: {
+      padding: 4,
     },
     otpSection: {
-      gap: 16,
+      gap: 12,
       alignItems: "center",
     },
     otpLabel: {
-      fontSize: 14,
+      fontSize: 13,
       color: colors.textSecondary,
       textAlign: "center",
-      lineHeight: 20,
+      lineHeight: 18,
     },
     errorMessage: {
-      fontSize: 13,
+      fontSize: 12,
       color: colors.error,
+      lineHeight: 16,
     },
   });

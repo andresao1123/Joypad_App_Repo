@@ -1,17 +1,17 @@
 // import UserProfile from "@/components/profile/UserProfile"; // component to get data from API example can be change later
-import TwoFaCodeSheet from "@/components/profile/TwoFaCodeSheet";
-import TwoFaInfoSheet, {
-  TwoFaOtpCreationResult,
-} from "@/components/profile/TwoFaInfoSheet";
+import TwoFaInfoSheet from "@/components/profile/TwoFaInfoSheet";
+import { useToast } from "@/components/ui/Toast";
 import { UserContext } from "@/contexts/userContext";
 import { useProfile } from "@/hooks/api/useProfile";
+import { authenticatedFetch } from "@/hooks/joypad_api/client/auth";
 import useColors from "@/hooks/useColors";
 import { Feather, Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React, { useContext, useState } from "react";
+import React, { useCallback, useContext, useMemo, useState } from "react";
 
 import { User } from "@/models/user";
 import {
+  Alert,
   ActivityIndicator,
   Image,
   Pressable,
@@ -24,13 +24,14 @@ export default function ProfileMenuScreen() {
   const { user, loading, imageUrl } = useProfile();
   const { logOut, setUser } = useContext(UserContext);
   const colors = useColors();
+  const { show } = useToast();
   const styles = styleCSS(colors);
   const [isTwoFaInfoVisible, setIsTwoFaInfoVisible] = useState(false);
-  const [isTwoFaCodeVisible, setIsTwoFaCodeVisible] = useState(false);
-  const [twoFaFactorSid, setTwoFaFactorSid] = useState<string | null>(null);
-  const [twoFaBindingUri, setTwoFaBindingUri] = useState<string | null>(null);
-  const [twoFaBindingSecret, setTwoFaBindingSecret] = useState<string | null>(
-    null
+  const [isDisablingTwoFa, setIsDisablingTwoFa] = useState(false);
+
+  const isTwoFaEnabled = useMemo(
+    () => Boolean(user?.settings?.otp_on),
+    [user?.settings?.otp_on]
   );
 
   const handleLogoutPress = async () => {
@@ -46,26 +47,72 @@ export default function ProfileMenuScreen() {
     setIsTwoFaInfoVisible(false);
   };
 
-  const closeTwoFaCodeSheet = () => {
-    setIsTwoFaCodeVisible(false);
-    setTwoFaFactorSid(null);
-    setTwoFaBindingUri(null);
-    setTwoFaBindingSecret(null);
-  };
-
-  const handleTwoFaOtpCreated = (result: TwoFaOtpCreationResult) => {
-    if (result.user) {
-      setUser(result.user);
-    }
-
-    setTwoFaFactorSid(result.factorSid);
-    setTwoFaBindingUri(result.bindingUri);
-    setTwoFaBindingSecret(result.bindingSecret);
-    setIsTwoFaCodeVisible(true);
-  };
-
   const handleTwoFaEnabled = (enabledUser: User) => {
     setUser(enabledUser);
+  };
+
+  const performDisableTwoFa = useCallback(async () => {
+    if (!user?.id) {
+      show("Unable to disable two factor authentication right now.", "error");
+      return;
+    }
+
+    setIsDisablingTwoFa(true);
+
+    try {
+      const response = await authenticatedFetch("/settings/disable-otp", {
+        method: "POST",
+        body: {
+          user_id: user.id,
+        },
+      });
+
+      if (!response || !response.success || !response.user) {
+        const message =
+          response?.message ?? "Failed to disable two factor authentication.";
+        show(message, "error");
+        return;
+      }
+
+      setUser(response.user);
+      show("Two factor authentication disabled", "success");
+    } catch (error: any) {
+      const message = error?.message ?? "Failed to disable two factor authentication.";
+      show(message, "error");
+    } finally {
+      setIsDisablingTwoFa(false);
+    }
+  }, [setUser, show, user?.id]);
+
+  const handleDeactivateTwoFa = useCallback(() => {
+    if (isDisablingTwoFa) {
+      return;
+    }
+
+    Alert.alert(
+      "Disable two factor authentication",
+      "Are you sure you want to deactivate 2FA for this account?",
+      [
+        {
+          text: "Cancel",
+          style: "cancel",
+        },
+        {
+          text: "Deactivate",
+          style: "destructive",
+          onPress: performDisableTwoFa,
+        },
+      ]
+    );
+  }, [isDisablingTwoFa, performDisableTwoFa]);
+
+  const handleTwoFaButtonPress = () => {
+    if (isTwoFaEnabled) {
+      handleDeactivateTwoFa();
+      return;
+    }
+
+    openTwoFaInfoSheet();
   };
 
   if (loading) {
@@ -150,11 +197,21 @@ export default function ProfileMenuScreen() {
             style={({ pressed }) => [
               styles.menuButton,
               styles.connectButton,
+              isTwoFaEnabled ? styles.deactivateButton : null,
+              isDisablingTwoFa ? styles.btnDisabled : null,
               pressed && styles.btnPressed,
             ]}
-            onPress={openTwoFaInfoSheet}
+            onPress={handleTwoFaButtonPress}
+            disabled={isDisablingTwoFa}
           >
-            <Text style={styles.connectButtonLabel}>Connect 2FA</Text>
+            <Text
+              style={[
+                styles.connectButtonLabel,
+                isTwoFaEnabled ? styles.deactivateLabel : null,
+              ]}
+            >
+              {isTwoFaEnabled ? "Deactivate 2FA" : "Connect 2FA"}
+            </Text>
           </Pressable>
         </View>
 
@@ -244,17 +301,7 @@ export default function ProfileMenuScreen() {
         visible={isTwoFaInfoVisible}
         onClose={closeTwoFaInfoSheet}
         userId={user?.id ?? null}
-        onOtpCreated={handleTwoFaOtpCreated}
-      />
-
-      <TwoFaCodeSheet
-        visible={isTwoFaCodeVisible}
-        onClose={closeTwoFaCodeSheet}
-        factorSid={twoFaFactorSid}
-        userId={user?.id ?? null}
         onEnabled={handleTwoFaEnabled}
-        bindingUri={twoFaBindingUri}
-        bindingSecret={twoFaBindingSecret}
       />
     </>
   );
@@ -301,6 +348,14 @@ const styleCSS = (colors: ReturnType<typeof useColors>) =>
     connectButtonLabel: {
       color: colors.primary,
       fontWeight: "600",
+    },
+
+    deactivateButton: {
+      borderColor: colors.error,
+    },
+
+    deactivateLabel: {
+      color: colors.error,
     },
 
     action: {

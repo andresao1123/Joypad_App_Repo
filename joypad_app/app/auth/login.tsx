@@ -1,3 +1,4 @@
+import TwoFaCodeSheet from "@/components/profile/TwoFaCodeSheet";
 import Button from "@/components/ui/Button";
 import Divider from "@/components/ui/Divider";
 import LinkText from "@/components/ui/LinkText";
@@ -5,12 +6,13 @@ import TextField from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { Validators } from "@/constants/Validators";
 import { UserContext } from "@/contexts/userContext";
+import { User } from "@/models/user";
 import useColors from "@/hooks/useColors";
 import { Ionicons } from "@expo/vector-icons";
 import { useForm } from "@tanstack/react-form";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import React, { useContext, useRef } from "react";
+import React, { useCallback, useContext, useRef, useState } from "react";
 import {
   Keyboard,
   StyleSheet,
@@ -29,7 +31,11 @@ const LoginScreen = () => {
   const { show } = useToast();
   const insets = useSafeAreaInsets();
 
-  const { logIn, setUser } = useContext(UserContext);
+  const { logIn, finish_login } = useContext(UserContext);
+
+  const [isTwoFaSheetVisible, setIsTwoFaSheetVisible] = useState(false);
+  const [pendingTwoFaFactorSid, setPendingTwoFaFactorSid] = useState<string | null>(null);
+  const [pendingTwoFaUser, setPendingTwoFaUser] = useState<User | null>(null);
 
   const form = useForm({
     defaultValues: {
@@ -44,152 +50,199 @@ const LoginScreen = () => {
           response.error?.message ?? "Invalid credentials. Please try again.",
           "error"
         );
+        return;
       }
 
       Keyboard.dismiss();
 
-      if (response.user && !response.user?.verified) {
-        router.replace("/auth/check-email");
+      const loggedUser: User | null = response.user ?? null;
+
+      if (response.otp_redirect && loggedUser) {
+        setPendingTwoFaUser(loggedUser);
+        setPendingTwoFaFactorSid(loggedUser.settings?.factor_sid ?? null);
+        setIsTwoFaSheetVisible(true);
         return;
       }
 
-      console.log("Profile completed:", response.user?.profile_completed);
-
-      if(response.user && !response.user?.profile_completed) {
-        console.log("Navigating to personal info");
-        router.replace("/auth/personal-info");
-        return;
-      }
-
-      if (response.user?.verified) {
-        router.replace("/(tabs)");
-        return;
-      }
+      handlePostLoginNavigation(loggedUser);
     },
   });
 
   const emailRef = useRef<TextInput | null>(null);
   const passwordRef = useRef<TextInput | null>(null);
 
+  const handlePostLoginNavigation = useCallback(
+    (loggedUser: User | null) => {
+      if (!loggedUser) {
+        show("Unable to load your account. Please try again.", "error");
+        return;
+      }
+
+      if (!loggedUser.verified) {
+        router.replace("/auth/check-email");
+        return;
+      }
+
+      if (!loggedUser.profile_completed) {
+        router.replace("/auth/personal-info");
+        return;
+      }
+
+      router.replace("/(tabs)");
+    },
+    [router, show]
+  );
+
+  const handleTwoFaSheetClose = useCallback(() => {
+    setIsTwoFaSheetVisible(false);
+    setPendingTwoFaFactorSid(null);
+    setPendingTwoFaUser(null);
+  }, []);
+
+  const handleTwoFaVerification = useCallback(async () => {
+    if (!pendingTwoFaUser) {
+      show("Something went wrong. Please sign in again.", "error");
+      handleTwoFaSheetClose();
+      return;
+    }
+
+    await finish_login(pendingTwoFaUser, false);
+
+    const userToNavigate = pendingTwoFaUser;
+
+    handleTwoFaSheetClose();
+    handlePostLoginNavigation(userToNavigate);
+  }, [finish_login, handlePostLoginNavigation, handleTwoFaSheetClose, pendingTwoFaUser, show]);
+
   const handleForgot = () => {
     router.push("/auth/forgot-password");
   };
 
   return (
-    <KeyboardAwareScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.scrollContent}
-      keyboardShouldPersistTaps="handled"
-      enableOnAndroid
-      enableAutomaticScroll
-      extraScrollHeight={insets.bottom + 180}
-      bounces={false}
-      showsVerticalScrollIndicator={false}
-    >
-      <View style={styles.logoContainer}>
-        <Image
-          source={require("@/assets/images/waving-hand.png")}
-          style={[styles.logo, { backgroundColor: colors.tertiary }]}
-        />
-      </View>
+    <>
+      <KeyboardAwareScrollView
+        style={[styles.container, { backgroundColor: colors.background }]}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        enableOnAndroid
+        enableAutomaticScroll
+        extraScrollHeight={insets.bottom + 180}
+        bounces={false}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.logoContainer}>
+          <Image
+            source={require("@/assets/images/waving-hand.png")}
+            style={[styles.logo, { backgroundColor: colors.tertiary }]}
+          />
+        </View>
 
-      <Text style={[styles.title, { color: colors.text }]}>Welcome back!</Text>
-      <Text style={[styles.muted, { color: colors.tertiary }]}>
-        Please enter your email and password to continue.
-      </Text>
+        <Text style={[styles.title, { color: colors.text }]}>Welcome back!</Text>
+        <Text style={[styles.muted, { color: colors.tertiary }]}>
+          Please enter your email and password to continue.
+        </Text>
 
-      <Divider icon="person" style={{ marginTop: 40 }} />
+        <Divider icon="person" style={{ marginTop: 40 }} />
 
-      <View style={styles.centerWrap}>
-        <Animated.View
-          entering={FadeIn.duration(250)}
-          exiting={FadeOut.duration(150)}
-          style={styles.formCard}
-        >
-          <form.Field name="email" validators={Validators.email}>
-            {(field) => (
-              <TextField
-                value={field.state.value}
-                onChangeText={(text) => field.handleChange(text)}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                errorText={field.state.meta.errors[0]}
-                onInvalid={() => field.setMeta((m) => ({ ...m }))}
-                placeholder="Email"
-                containerStyle={styles.control}
-                returnKeyType="next"
-                blurOnSubmit={false}
-                inputRef={emailRef}
-                onSubmitEditing={() => passwordRef.current?.focus()}
-              />
-            )}
-          </form.Field>
+        <View style={styles.centerWrap}>
+          <Animated.View
+            entering={FadeIn.duration(250)}
+            exiting={FadeOut.duration(150)}
+            style={styles.formCard}
+          >
+            <form.Field name="email" validators={Validators.email}>
+              {(field) => (
+                <TextField
+                  value={field.state.value}
+                  onChangeText={(text) => field.handleChange(text)}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  errorText={field.state.meta.errors[0]}
+                  onInvalid={() => field.setMeta((m) => ({ ...m }))}
+                  placeholder="Email"
+                  containerStyle={styles.control}
+                  returnKeyType="next"
+                  blurOnSubmit={false}
+                  inputRef={emailRef}
+                  onSubmitEditing={() => passwordRef.current?.focus()}
+                />
+              )}
+            </form.Field>
 
-          <form.Field name="password" validators={Validators.password}>
-            {(field) => (
-              <TextField
-                value={field.state.value}
-                onChangeText={(text) => field.handleChange(text)}
-                autoCapitalize="none"
-                autoCorrect={false}
-                initialSecureEntry
-                errorText={field.state.meta.errors[0]}
-                onInvalid={() => field.setMeta((m) => ({ ...m }))}
-                placeholder="Password"
-                containerStyle={styles.control}
-                returnKeyType="done"
-                inputRef={passwordRef}
-                onSubmitEditing={() => form.handleSubmit().catch(() => {})}
-                renderEndAccessory={({ isSecure, toggleSecure }) => (
-                  <TouchableOpacity
-                    onPress={toggleSecure}
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                      isSecure ? "Show password" : "Hide password"
-                    }
-                    style={styles.iconButton}
-                  >
-                    <Ionicons
-                      name={isSecure ? "eye-off" : "eye"}
-                      size={20}
-                      color={colors.tertiary}
-                    />
-                  </TouchableOpacity>
-                )}
-              />
-            )}
-          </form.Field>
+            <form.Field name="password" validators={Validators.password}>
+              {(field) => (
+                <TextField
+                  value={field.state.value}
+                  onChangeText={(text) => field.handleChange(text)}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  initialSecureEntry
+                  errorText={field.state.meta.errors[0]}
+                  onInvalid={() => field.setMeta((m) => ({ ...m }))}
+                  placeholder="Password"
+                  containerStyle={styles.control}
+                  returnKeyType="done"
+                  inputRef={passwordRef}
+                  onSubmitEditing={() => form.handleSubmit().catch(() => {})}
+                  renderEndAccessory={({ isSecure, toggleSecure }) => (
+                    <TouchableOpacity
+                      onPress={toggleSecure}
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        isSecure ? "Show password" : "Hide password"
+                      }
+                      style={styles.iconButton}
+                    >
+                      <Ionicons
+                        name={isSecure ? "eye-off" : "eye"}
+                        size={20}
+                        color={colors.tertiary}
+                      />
+                    </TouchableOpacity>
+                  )}
+                />
+              )}
+            </form.Field>
 
-          <View style={styles.linkRight}>
-            <LinkText onPress={handleForgot}>Forgot password?</LinkText>
-          </View>
+            <View style={styles.linkRight}>
+              <LinkText onPress={handleForgot}>Forgot password?</LinkText>
+            </View>
 
-          <form.Subscribe selector={(s) => [s.canSubmit, s.isSubmitting]}>
-            {([canSubmit, submitting]) => (
-              <Button
-                title={submitting ? "Signing in..." : "Sign in"}
-                onPress={() => form.handleSubmit().catch(() => {})}
-                disabled={!canSubmit}
-                loading={submitting}
-                size="lg"
-                style={styles.submit}
-                accessibilityLabel="Sign in"
-              />
-            )}
-          </form.Subscribe>
+            <form.Subscribe selector={(s) => [s.canSubmit, s.isSubmitting]}>
+              {([canSubmit, submitting]) => (
+                <Button
+                  title={submitting ? "Signing in..." : "Sign in"}
+                  onPress={() => form.handleSubmit().catch(() => {})}
+                  disabled={!canSubmit}
+                  loading={submitting}
+                  size="lg"
+                  style={styles.submit}
+                  accessibilityLabel="Sign in"
+                />
+              )}
+            </form.Subscribe>
 
-          <View style={styles.linksRow}>
-            <Text style={[styles.muted, { color: colors.tertiary }]}>
-              No account?
-            </Text>
-            <LinkText onPress={() => router.replace("/auth/register")}>
-              Register
-            </LinkText>
-          </View>
-        </Animated.View>
-      </View>
-    </KeyboardAwareScrollView>
+            <View style={styles.linksRow}>
+              <Text style={[styles.muted, { color: colors.tertiary }]}>
+                No account?
+              </Text>
+              <LinkText onPress={() => router.replace("/auth/register")}>
+                Register
+              </LinkText>
+            </View>
+          </Animated.View>
+        </View>
+      </KeyboardAwareScrollView>
+
+      <TwoFaCodeSheet
+        visible={isTwoFaSheetVisible}
+        onClose={handleTwoFaSheetClose}
+        factorSid={pendingTwoFaFactorSid}
+        userId={pendingTwoFaUser?.id ?? null}
+        onVerified={handleTwoFaVerification}
+      />
+    </>
   );
 };
 

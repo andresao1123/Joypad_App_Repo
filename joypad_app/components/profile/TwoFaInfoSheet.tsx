@@ -4,41 +4,101 @@ import { useToast } from "@/components/ui/Toast";
 import { authenticatedFetch } from "@/hooks/joypad_api/client/auth";
 import useColors from "@/hooks/useColors";
 import { User } from "@/models/user";
-import React, { useCallback, useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
-
-export type TwoFaOtpCreationResult = {
-  user: User | null;
-  factorSid: string;
-  bindingUri: string | null;
-  bindingSecret: string | null;
-};
+import * as Clipboard from "expo-clipboard";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Linking, StyleSheet, Text, View } from "react-native";
+import { OtpInput } from "react-native-otp-entry";
 
 type TwoFaInfoSheetProps = {
   visible: boolean;
   onClose: () => void;
   userId: string | null;
-  onOtpCreated: (result: TwoFaOtpCreationResult) => void;
+  onEnabled: (user: User) => void;
 };
+
+type TwoFaStep = "intro" | "setup";
 
 const TwoFaInfoSheet = ({
   visible,
   onClose,
   userId,
-  onOtpCreated,
+  onEnabled,
 }: TwoFaInfoSheetProps) => {
   const colors = useColors();
   const { show } = useToast();
 
+  const [currentStep, setCurrentStep] = useState<TwoFaStep>("intro");
   const [isActivating, setIsActivating] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [isCopyingBindingSecret, setIsCopyingBindingSecret] = useState(false);
+  const [factorSid, setFactorSid] = useState<string | null>(null);
+  const [bindingUri, setBindingUri] = useState<string | null>(null);
+  const [bindingSecret, setBindingSecret] = useState<string | null>(null);
+  const [otpValue, setOtpValue] = useState("");
+  const [hasOtpError, setHasOtpError] = useState(false);
 
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const isOtpComplete = useMemo(() => otpValue.length === 6, [otpValue]);
+  const otpTheme = useMemo(() => {
+    const baseTheme: any = {
+      containerStyle: { gap: 16 },
+      pinCodeContainerStyle: {
+        borderWidth: 1,
+        borderRadius: 14,
+        borderColor: colors.tertiary,
+        backgroundColor: colors.surface,
+      },
+      focusedPinCodeContainerStyle: {
+        borderColor: colors.primary,
+      },
+      filledPinCodeContainerStyle: {
+        borderColor: colors.primary,
+      },
+      pinCodeTextStyle: { color: colors.text, fontSize: 18 },
+      placeholderTextStyle: { color: colors.tertiary },
+      focusStickStyle: { backgroundColor: colors.primary },
+    };
+
+    if (hasOtpError) {
+      baseTheme.pinCodeContainerStyle.borderColor = colors.error;
+      baseTheme.focusedPinCodeContainerStyle.borderColor = colors.error;
+      baseTheme.filledPinCodeContainerStyle.borderColor = colors.error;
+      baseTheme.placeholderTextStyle.color = colors.error;
+      baseTheme.focusStickStyle.backgroundColor = colors.error;
+    }
+
+    return baseTheme;
+  }, [colors, hasOtpError]);
+
+  const resetState = useCallback(() => {
+    setCurrentStep("intro");
+    setIsActivating(false);
+    setIsVerifying(false);
+    setFactorSid(null);
+    setBindingUri(null);
+    setBindingSecret(null);
+    setOtpValue("");
+    setHasOtpError(false);
+  }, []);
 
   const handleClose = useCallback(() => {
-    setIsActivating(false);
-
+    resetState();
     onClose();
-  }, [onClose]);
+  }, [onClose, resetState]);
+
+  useEffect(() => {
+    if (!visible) {
+      resetState();
+    }
+  }, [resetState, visible]);
+
+  useEffect(() => {
+    if (!bindingSecret) {
+      return;
+    }
+
+    console.log("Two factor setup key:", bindingSecret);
+  }, [bindingSecret]);
 
   const handleActivatePress = useCallback(async () => {
     if (!userId) {
@@ -59,8 +119,6 @@ const TwoFaInfoSheet = ({
         },
       });
 
-      console.log("TwoFaInfoSheet createOtp response", response);
-
       if (!response || !response.success) {
         const message =
           response?.message ?? "Failed to start two factor authentication.";
@@ -68,9 +126,9 @@ const TwoFaInfoSheet = ({
         return;
       }
 
-      const factorSid = response.factor?.sid ?? response.factor_sid ?? null;
+      const nextFactorSid = response.factor?.sid ?? response.factor_sid ?? null;
 
-      if (!factorSid) {
+      if (!nextFactorSid) {
         show(
           "Could not prepare two factor authentication. Try again.",
           "error"
@@ -78,32 +136,136 @@ const TwoFaInfoSheet = ({
         return;
       }
 
-      const result: TwoFaOtpCreationResult = {
-        user: response.user ?? null,
-        factorSid,
-        bindingUri: response.factor?.binding?.uri ?? null,
-        bindingSecret: response.factor?.binding?.secret ?? null,
-      };
+      const nextBindingUri = response.factor?.binding?.uri ?? null;
+      const nextBindingSecret = response.factor?.binding?.secret ?? null;
 
-      onOtpCreated(result);
-      handleClose();
+      setFactorSid(nextFactorSid);
+      setBindingUri(nextBindingUri);
+      setBindingSecret(nextBindingSecret);
+      setCurrentStep("setup");
     } catch (error: any) {
-      console.error("TwoFaInfoSheet createOtp error", error);
       const message =
         error?.message ?? "Failed to start two factor authentication.";
       show(message, "error");
     } finally {
       setIsActivating(false);
     }
-  }, [handleClose, onOtpCreated, show, userId]);
+  }, [show, userId]);
 
-  return (
-    <BottomSheet
-      visible={visible}
-      onClose={handleClose}
-      maxHeightPercent={0.52}
-    >
-      <View style={styles.container}>
+  const handleOpenBindingUri = useCallback(async () => {
+    if (!bindingUri) {
+      return;
+    }
+
+    try {
+      await Linking.openURL(bindingUri);
+    } catch (error: any) {
+      const message =
+        error?.message ?? "Unable to open the authenticator link.";
+      show(message, "error");
+    }
+  }, [bindingUri, show]);
+
+  const handleOtpChange = useCallback(
+    (value: string) => {
+      setOtpValue(value);
+
+      if (hasOtpError) {
+        setHasOtpError(false);
+      }
+    },
+    [hasOtpError]
+  );
+
+  const handleEnableOtp = useCallback(async () => {
+    if (!isOtpComplete) {
+      setHasOtpError(true);
+      return;
+    }
+
+    if (!userId || !factorSid) {
+      setHasOtpError(true);
+      show(
+        "Unable to verify the code. Please restart the activation flow.",
+        "error"
+      );
+      return;
+    }
+
+    setIsVerifying(true);
+
+    try {
+      if (hasOtpError) {
+        setHasOtpError(false);
+      }
+
+      const response = await authenticatedFetch("/settings/enable-otp", {
+        method: "POST",
+        body: {
+          user_id: userId,
+          factor_sid: factorSid,
+          code: otpValue,
+        },
+      });
+
+      if (!response || !response.success) {
+        setHasOtpError(true);
+
+        const message =
+          response?.message ?? "Invalid verification code. Try again.";
+        show(message, "error");
+        return;
+      }
+
+      if (response.user) {
+        onEnabled(response.user);
+      }
+
+      show("Two factor authentication enabled", "success");
+      handleClose();
+    } catch (error: any) {
+      setHasOtpError(true);
+
+      const message =
+        error?.message ?? "Failed to enable two factor authentication.";
+      show(message, "error");
+    } finally {
+      setIsVerifying(false);
+    }
+  }, [
+    factorSid,
+    handleClose,
+    hasOtpError,
+    isOtpComplete,
+    onEnabled,
+    otpValue,
+    show,
+    userId,
+  ]);
+
+  const handleCopyBindingSecret = useCallback(async () => {
+    if (!bindingSecret) {
+      return;
+    }
+
+    setIsCopyingBindingSecret(true);
+
+    try {
+      await Clipboard.setStringAsync(bindingSecret);
+      show("Setup key copied to clipboard", "success");
+    } catch (error: any) {
+      const message = error?.message ?? "Unable to copy the setup key.";
+      show(message, "error");
+    } finally {
+      setIsCopyingBindingSecret(false);
+    }
+  }, [bindingSecret, show]);
+
+  let content: React.ReactNode = null;
+
+  if (currentStep === "intro") {
+    content = (
+      <>
         <View style={styles.header}>
           <Text style={styles.title}>
             Why enable two factor authentication?
@@ -131,7 +293,7 @@ const TwoFaInfoSheet = ({
         </View>
 
         <Button
-          title="Activate 2FA"
+          title={isActivating ? "Connecting..." : "Connect 2FA"}
           onPress={handleActivatePress}
           loading={isActivating}
           disabled={isActivating}
@@ -145,7 +307,104 @@ const TwoFaInfoSheet = ({
           variant="outlined"
           size="lg"
         />
-      </View>
+      </>
+    );
+  } else {
+    content = (
+      <>
+        <View style={styles.header}>
+          <Text style={styles.title}>Pair Joypad with your authenticator</Text>
+
+          <Text style={styles.subtitle}>
+            Follow these steps to start generating Joypad security codes.
+          </Text>
+        </View>
+
+        <View style={styles.guide}>
+          <Text style={styles.guideItem}>
+            1. Open Google Authenticator or your preferred 2FA app.
+          </Text>
+          <Text style={styles.guideItem}>
+            2. Add a new account and choose enter setup key.
+          </Text>
+          <Text style={styles.guideItem}>
+            3. Use the link or key below to pair your Joypad account.
+          </Text>
+        </View>
+
+        <View style={styles.bindingBox}>
+          {bindingUri ? (
+            <Button
+              title="Open setup link"
+              onPress={handleOpenBindingUri}
+              disabled={isVerifying}
+              variant="outlined"
+              size="md"
+              style={styles.bindingButton}
+            />
+          ) : null}
+
+          {bindingSecret ? (
+            <View style={styles.bindingSecretBox}>
+              <Text style={styles.bindingSecretLabel}>Setup key</Text>
+              <Text style={styles.bindingSecretValue} selectable>
+                {bindingSecret}
+              </Text>
+              <Button
+                title="Copy setup key"
+                onPress={handleCopyBindingSecret}
+                disabled={isCopyingBindingSecret || isVerifying}
+                loading={isCopyingBindingSecret}
+                variant="outlined"
+                size="md"
+                style={styles.bindingButton}
+              />
+            </View>
+          ) : null}
+        </View>
+
+        <View style={styles.otpSection}>
+          <Text style={styles.otpLabel}>
+            Enter the six digit code from your authenticator app.
+          </Text>
+
+          <OtpInput
+            numberOfDigits={6}
+            autoFocus
+            focusColor={colors.primary}
+            type="numeric"
+            theme={otpTheme}
+            onFilled={handleOtpChange}
+            onTextChange={handleOtpChange}
+          />
+
+          {hasOtpError ? (
+            <Text style={styles.errorMessage}>
+              Please enter a valid six digit code.
+            </Text>
+          ) : null}
+        </View>
+
+        <Button
+          title={isVerifying ? "Verifying..." : "Enable 2FA"}
+          onPress={handleEnableOtp}
+          disabled={!isOtpComplete || isVerifying}
+          loading={isVerifying}
+          size="lg"
+        />
+      </>
+    );
+  }
+
+  const maxHeightPercent = currentStep === "setup" ? 0.82 : 0.54;
+
+  return (
+    <BottomSheet
+      visible={visible}
+      onClose={handleClose}
+      maxHeightPercent={maxHeightPercent}
+    >
+      <View style={styles.container}>{content}</View>
     </BottomSheet>
   );
 };
@@ -183,5 +442,55 @@ const createStyles = (colors: ReturnType<typeof useColors>) =>
       fontSize: 13,
       color: colors.textSecondary,
       lineHeight: 18,
+    },
+    guide: {
+      gap: 10,
+      padding: 16,
+      borderRadius: 12,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.surfaceBorder,
+    },
+    guideItem: {
+      fontSize: 13,
+      color: colors.textSecondary,
+      lineHeight: 19,
+    },
+    bindingBox: {
+      gap: 12,
+    },
+    bindingButton: {
+      height: 52,
+    },
+    bindingSecretBox: {
+      gap: 6,
+      padding: 14,
+      borderRadius: 12,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.surfaceBorder,
+    },
+    bindingSecretLabel: {
+      fontSize: 13,
+      fontWeight: "600",
+      color: colors.text,
+    },
+    bindingSecretValue: {
+      fontSize: 13,
+      color: colors.textSecondary,
+    },
+    otpSection: {
+      gap: 16,
+      alignItems: "center",
+    },
+    otpLabel: {
+      fontSize: 14,
+      color: colors.textSecondary,
+      textAlign: "center",
+      lineHeight: 20,
+    },
+    errorMessage: {
+      fontSize: 13,
+      color: colors.error,
     },
   });

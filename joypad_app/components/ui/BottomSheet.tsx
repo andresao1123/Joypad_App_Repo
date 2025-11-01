@@ -19,6 +19,7 @@ interface BottomSheetProps {
   onClose: () => void;
   children: ReactNode;
   maxHeightPercent?: number;
+  dismissible?: boolean;
 }
 
 export default function BottomSheet({
@@ -26,6 +27,7 @@ export default function BottomSheet({
   onClose,
   children,
   maxHeightPercent = 0.6,
+  dismissible = true,
 }: BottomSheetProps) {
   const colors = useColors();
   const screenHeight = Dimensions.get("window").height;
@@ -82,6 +84,10 @@ export default function BottomSheet({
   }, [visible, screenHeight, translateY, backdropOpacity, dragY]);
 
   const panResponder = useMemo(() => {
+    if (!dismissible) {
+      return null;
+    }
+
     return PanResponder.create({
       onMoveShouldSetPanResponder: (_evt, gestureState) => {
         const isVertical =
@@ -115,26 +121,48 @@ export default function BottomSheet({
         }).start();
       },
     });
-  }, [dragY, onClose, screenHeight]);
+  }, [dismissible, dragY, onClose, screenHeight]);
 
   const containerStyle = useMemo(
     () => [{ transform: [{ translateY: Animated.add(translateY, dragY) }] }],
     [translateY, dragY]
   );
 
+  const handleBackdropPress = () => {
+    if (!dismissible) {
+      return;
+    }
+
+    onClose();
+  };
+
+  let panHandlers: Record<string, unknown> = {};
+
+  if (panResponder) {
+    panHandlers = panResponder.panHandlers;
+  }
+
+  const handleRequestClose = () => {
+    if (!dismissible) {
+      return;
+    }
+
+    onClose();
+  };
+
   return (
     <Modal
       visible={isMounted}
       transparent
       animationType="none"
-      onRequestClose={onClose}
+      onRequestClose={handleRequestClose}
     >
       <KeyboardAvoidingView
         style={styles.wrapper}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={keyboardVerticalOffset}
       >
-        <Pressable style={styles.backdrop} onPress={onClose}>
+        <Pressable style={styles.backdrop} onPress={handleBackdropPress}>
           <Animated.View style={{ flex: 1, opacity: backdropOpacity }}>
             <BlurView
               tint="systemChromeMaterialDark"
@@ -164,7 +192,7 @@ export default function BottomSheet({
               backgroundColor: colors.tertiary,
               opacity: 0.6,
             }}
-            {...panResponder.panHandlers}
+            {...panHandlers}
           />
 
           <View style={styles.content}>{children}</View>

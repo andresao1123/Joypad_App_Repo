@@ -7,14 +7,16 @@ import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import "react-native-reanimated";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ToastProvider } from "@/components/ui/Toast";
 import { UserProvider } from "@/contexts/userContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import FlashMessage from "react-native-flash-message";
 
 export default function RootLayout() {
+  const insets = useSafeAreaInsets();
   const colorScheme = useColorScheme();
   const [loaded] = useFonts({
     SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
@@ -44,6 +46,15 @@ export default function RootLayout() {
               </Stack>
             </UserProvider>
             <StatusBar style="auto" />
+            <FlashMessage
+              position="bottom"
+              floating
+              style={{
+                marginBottom: insets.bottom + 48, //make the safe area
+                zIndex: 9999,
+                elevation: 9999,
+              }}
+            />
           </ToastProvider>
         </QueryClientProvider>
       </ThemeProvider>

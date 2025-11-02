@@ -3,6 +3,7 @@ import useFavorites from "@/hooks/api/useFavorites";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useContext, useMemo } from "react";
 import { ActivityIndicator, Pressable } from "react-native";
+import { showMessage } from "react-native-flash-message";
 
 type Props = {
   game: { id: number | string; name?: string };
@@ -22,15 +23,32 @@ export default function FavoriteHeart({ game, size = 20, hitSlop = 10, onError }
   const busy = addPending || removing;
 
   const onToggle = async () => {
-    try {
-      if (isFav) await remove(game.id);
-      else await add(game.id);
-    } catch (e: any) {
-      onError?.(e?.message || "Something went wrong");
-      console.log("Fav toggle error:", e);
+  try {
+    if (isFav) {
+      await remove(game.id);
+      showMessage({
+        message: "Removed from Favorites",
+        type: "success",
+        position: "bottom",
+      });
+    } else {
+      await add(game.id);
+      showMessage({
+        message: "Added to Favorites",
+        type: "success",
+        position: "bottom",
+      });
     }
-  };
-
+  } catch (e: any) {
+    showMessage({
+      message: "Action failed",
+      description: e?.message || "Something went wrong",
+      type: "danger",
+      position: "bottom",
+    });
+    onError?.(e?.message || "Something went wrong");
+  }
+};
   return (
     <Pressable
       onPress={onToggle}

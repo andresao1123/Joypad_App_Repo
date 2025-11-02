@@ -1,7 +1,7 @@
+import { addFavoriteGame, getFavoriteGames, removeFavoriteGame } from "@/hooks/joypad_api/client/favorite";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { addFavoriteGame, getFavoriteGames, removeFavoriteGame } from "../joypad_api/client/favorite";
 
-export default function useFavorites(userId?: number) {
+export default function useFavorites(userId?: string) {
   const qc = useQueryClient();
 
   const listQuery = useQuery({

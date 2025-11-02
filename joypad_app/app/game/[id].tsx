@@ -14,107 +14,112 @@ import useFavorites from "@/hooks/api/useFavorites";
 import { getGameDetails } from "@/hooks/joypad_api/client/games";
 import useColors from "@/hooks/useColors";
 import { GameDetails } from "@/models/Game";
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useLocalSearchParams } from "expo-router";
-import { useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Linking, ScrollView, StyleSheet, View } from "react-native";
 import { showMessage } from "react-native-flash-message";
-
-import {
-  ActivityIndicator,
-  Linking,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
 
 export default function GameDetailsScreen() {
   const navigation = useNavigation();
   const { id } = useLocalSearchParams<{ id: string }>();
+
   const [isLoading, setIsLoading] = useState(true);
   const [errorText, setErrorText] = useState<string | null>(null);
   const [gameDetails, setGameDetails] = useState<GameDetails | null>(null);
   const colors = useColors();
 
   const { user } = useContext(UserContext);
-  const userId = user?.id ? Number(user.id) : undefined;
-  const { favorites, add, remove, addPending, removing } = useFavorites(userId);
+  const userId = useMemo(
+  () =>
+    [
+      (user as any)?.profile?.user_id,
+      (user as any)?.user_id,
+      (user as any)?.uid,
+      (user as any)?.profile?.userId,
+      (user as any)?.id,
+      (user as any)?.profile?.id,
+    ].find((v) => typeof v === "string" && v.length >= 20) as string | undefined,
+  [user]
+);
+
+  const { favorites, add, remove, refetch, addPending, removing } = useFavorites(userId);
+
+  const gameId = useMemo(
+    () => (typeof gameDetails?.id === "number" && Number.isFinite(gameDetails.id) ? gameDetails.id : NaN),
+    [gameDetails?.id]
+  );
 
   const isFav = useMemo(
-    () => favorites.some((f) => String(f.game_id) === String(id)),
-    [favorites, id]
+    () => Number.isFinite(gameId) && favorites.some((f: any) => Number(f.game_id) === gameId),
+    [favorites, gameId]
   );
 
   const onToggleFavorite = async () => {
-    if (!id) return;
+    if (!userId) {
+      showMessage({ message: "Please sign in first", type: "danger", position: "bottom" });
+      return;
+    }
+    if (!Number.isFinite(gameId)) {
+      showMessage({ message: "Invalid game id", type: "danger", position: "bottom" });
+      return;
+    }
     try {
       if (isFav) {
-        await remove(id as string);
-        showMessage({
-          message: "Removed from Favorites",
-          type: "success",
-          position: "bottom",
-        });
+        await remove(gameId);
+        await refetch();
+        showMessage({ message: "Removed from Favorites", type: "success", position: "bottom" });
       } else {
-        await add(id as string);
-        showMessage({
-          message: "Added to Favorites",
-          type: "success",
-          position: "bottom",
-        });
+        await add(gameId);
+        await refetch();
+        showMessage({ message: "Added to Favorites", type: "success", position: "bottom" });
       }
     } catch (e: any) {
       showMessage({
         message: "Action failed",
-        description: e?.message || "Something went wrong",
+        description: e?.message || "Failed to add favorite game",
         type: "danger",
         position: "bottom",
       });
     }
   };
 
+  const memoHtml = useMemo(() => gameDetails?.description ?? "", [gameDetails?.id]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!userId) return;
+      (async () => {
+        try { await refetch(); } catch {}
+      })();
+    }, [refetch, userId])
+  );
+
   useLayoutEffect(() => {
     navigation.setOptions({
       title: gameDetails?.name || "Game",
       headerBackTitle: "Games",
-      headerStyle: {
-        backgroundColor: colors.background,
-      },
-      headerTitleStyle: {
-        color: colors.text,
-        fontSize: 18,
-        fontWeight: "600",
-      },
+      headerStyle: { backgroundColor: colors.background },
+      headerTitleStyle: { color: colors.text, fontSize: 18, fontWeight: "600" },
       headerTintColor: colors.primary,
     });
   }, [navigation, gameDetails?.name, colors]);
 
   useEffect(() => {
     let isMounted = true;
-
     async function run() {
       try {
         setIsLoading(true);
-        const response = await getGameDetails(id!);
-
-        if (isMounted) {
-          setGameDetails(response);
-        }
+        const response = await getGameDetails(id!); // giữ nguyên cách gọi theo route param (id/slug tuỳ API của bạn)
+        if (isMounted) setGameDetails(response);
       } catch {
-        if (isMounted) {
-          setErrorText("Failed to load game details");
-        }
+        if (isMounted) setErrorText("Failed to load game details");
       } finally {
         if (isMounted) setIsLoading(false);
       }
     }
-
-    if (id) {
-      run();
-    }
-
-    return () => {
-      isMounted = false;
-    };
+    if (id) run();
+    return () => { isMounted = false; };
   }, [id]);
 
   if (isLoading) {
@@ -132,9 +137,7 @@ export default function GameDetailsScreen() {
     return (
       <SafeScreen>
         <View style={styles.centerContainer}>
-          <ThemedText style={{ color: colors.error, fontSize: 16 }}>
-            {errorText}
-          </ThemedText>
+          <ThemedText style={{ color: colors.error, fontSize: 16 }}>{errorText}</ThemedText>
         </View>
       </SafeScreen>
     );
@@ -150,41 +153,21 @@ export default function GameDetailsScreen() {
     );
   }
 
-  const gameImages = [
-    gameDetails.background_image,
-    gameDetails.background_image_additional,
-  ].filter((img) => img) as string[];
+  const gameImages = [gameDetails.background_image, gameDetails.background_image_additional].filter(Boolean) as string[];
 
   return (
-    <SafeScreen
-      style={{ paddingHorizontal: 0 }}
-      edges={["left", "right", "bottom"]}
-    >
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        bounces={true}
-        contentInsetAdjustmentBehavior="never"
-      >
+    <SafeScreen style={{ paddingHorizontal: 0 }} edges={["left", "right", "bottom"]}>
+      <ScrollView showsVerticalScrollIndicator={false} bounces contentInsetAdjustmentBehavior="never">
         {gameImages.length > 0 ? <GameGallery imageUrls={gameImages} /> : null}
 
         <View style={styles.contentPadding}>
           {gameDetails.tba ? (
-            <View
-              style={[
-                styles.tbaBadge,
-                { backgroundColor: colors.tertiary, marginBottom: 16 },
-              ]}
-            >
-              <ThemedText style={{ fontSize: 12, fontWeight: "600" }}>
-                TBA
-              </ThemedText>
+            <View style={[styles.tbaBadge, { backgroundColor: colors.tertiary, marginBottom: 16 }]}>
+              <ThemedText style={{ fontSize: 12, fontWeight: "600" }}>TBA</ThemedText>
             </View>
           ) : null}
 
-          {gameDetails.released ||
-          gameDetails.rating > 0 ||
-          gameDetails.metacritic ||
-          (gameDetails.playtime && gameDetails.playtime > 0) ? (
+          {gameDetails.released || gameDetails.rating > 0 || gameDetails.metacritic || (gameDetails.playtime && gameDetails.playtime > 0) ? (
             <GameQuickFacts
               data={{
                 released: gameDetails.released,
@@ -195,13 +178,9 @@ export default function GameDetailsScreen() {
             />
           ) : null}
 
-          {gameDetails.esrb_rating ? (
-            <GameEsrbBadge name={gameDetails.esrb_rating.name} />
-          ) : null}
+          {gameDetails.esrb_rating ? <GameEsrbBadge name={gameDetails.esrb_rating.name} /> : null}
 
-          {gameDetails.description ? (
-            <GameDescription html={gameDetails.description} />
-          ) : null}
+          {memoHtml ? <GameDescription html={memoHtml} /> : null}
 
           {gameDetails.game_stores && gameDetails.game_stores.length > 0 ? (
             <GameStoresGrid stores={gameDetails.game_stores as any} />
@@ -224,23 +203,15 @@ export default function GameDetailsScreen() {
               size="lg"
               variant="solid"
               onPress={onToggleFavorite}
-              disabled={addPending || removing}
+              disabled={addPending || removing || !Number.isFinite(gameId)}
               loading={addPending || removing}
-              style={
-                isFav
-                  ? { backgroundColor: colors.error, borderColor: colors.error }
-                  : undefined
-              }
+              style={isFav ? { backgroundColor: colors.error, borderColor: colors.error } : undefined}
             />
           </View>
 
           {gameDetails.website ? (
             <View style={styles.section}>
-              <Button
-                title="Visit Official Website"
-                size="lg"
-                onPress={() => Linking.openURL(gameDetails.website)}
-              />
+              <Button title="Visit Official Website" size="lg" onPress={() => Linking.openURL(gameDetails.website)} />
             </View>
           ) : null}
 
@@ -253,12 +224,7 @@ export default function GameDetailsScreen() {
 
           {gameDetails.reddit_url ? (
             <View style={styles.section}>
-              <Button
-                title="View on Reddit"
-                variant="outlined"
-                size="lg"
-                onPress={() => Linking.openURL(gameDetails.reddit_url!)}
-              />
+              <Button title="View on Reddit" variant="outlined" size="lg" onPress={() => Linking.openURL(gameDetails.reddit_url!)} />
             </View>
           ) : null}
         </View>
@@ -280,94 +246,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 0,
   },
-  titleSection: {
-    marginBottom: 16,
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
-  },
-  gameTitle: {
-    flex: 1,
-  },
   tbaBadge: {
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
     marginTop: 2,
   },
-  infoRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 16,
-    gap: 8,
-  },
-  infoItem: {
-    flex: 1,
-  },
-  esrbSection: {
-    padding: 12,
-    borderRadius: 10,
-    marginBottom: 16,
-    borderWidth: 1,
-  },
   section: {
     marginBottom: 24,
-  },
-  sectionTitle: {
-    marginBottom: 12,
-  },
-  platformsGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  platformChip: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    width: "48%",
-  },
-  storesContainer: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
-  },
-  storeItem: {
-    width: "31%",
-    paddingVertical: 12,
-    paddingHorizontal: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  storeIconContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: 6,
-    overflow: "hidden",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  storeIcon: {
-    width: 32,
-    height: 32,
-  },
-  statsGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
-  },
-  statCard: {
-    flex: 1,
-    minWidth: "48%",
-    padding: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    alignItems: "center",
-  },
-  metadataItem: {
-    marginBottom: 12,
   },
 });

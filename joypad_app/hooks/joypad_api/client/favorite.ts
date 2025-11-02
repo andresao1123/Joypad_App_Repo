@@ -5,7 +5,7 @@ const getBaseURL = `/games/get_favorite_games`;
 const addBaseUrl = `/games/add-favorite_game`;
 const removeBaseUrl = `/games/remove-favorite_game`;
 
-export async function getFavoriteGames(userId: number): Promise<FavoriteListGame[]> {
+export async function getFavoriteGames(userId: string | number): Promise<FavoriteListGame[]> {
   const url = `${getBaseURL}?userId=${userId}`;
   const res = await authenticatedFetch(url, { method: "GET", returnRaw: true });
   const data = await res.json();
@@ -13,10 +13,10 @@ export async function getFavoriteGames(userId: number): Promise<FavoriteListGame
   return [];
 }
 
-export async function addFavoriteGame(userId: number, gameId: string | number) {
+export async function addFavoriteGame(userId: string | number, gameId: string | number) {
   const res = await authenticatedFetch(addBaseUrl, {
     method: "POST",
-    body: { userId, gameId },
+    body: { userId, gameId: Number(gameId) },
     returnRaw: true,
   });
   const data = await res.json();
@@ -26,11 +26,10 @@ export async function addFavoriteGame(userId: number, gameId: string | number) {
   return data.data as FavoriteListGame;
 }
 
-export async function removeFavoriteGame(userId: number, gameId: string | number) {
-
+export async function removeFavoriteGame(userId: string | number, gameId: string | number) {
   const res = await authenticatedFetch(removeBaseUrl, {
     method: "POST",
-    body: { userId, gameId },
+    body: { userId, gameId: Number(gameId) },
     returnRaw: true,
   });
   const data = await res.json();

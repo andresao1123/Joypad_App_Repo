@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 
+import FavoriteHeart from "@/components/FavoriteHeart";
 import { Colors } from "@/constants/Colors";
 import useColors from "@/hooks/useColors";
 import { Game } from "@/models/Game";
@@ -198,25 +199,31 @@ export default function GameList({
   const gridTileWidth = GRID_TILE_WIDTH;
 
   const renderGridItem = ({ item }: { item: Game }) => {
-    return (
-      <TouchableOpacity
-        style={{ width: gridTileWidth, marginBottom: GRID_GAP }}
-        onPress={() => onGamePress?.(item)}
-        activeOpacity={0.85}
-      >
-        <ThemedView style={[styles.gridTile, { height: gridTileWidth * 1.2 }]}>
-          <Image
-            source={{ uri: item.background_image }}
-            style={styles.gridImage}
-            resizeMode="cover"
-          />
-        </ThemedView>
-        <ThemedText numberOfLines={1} style={styles.gridTitle}>
-          {item.name}
-        </ThemedText>
-      </TouchableOpacity>
-    );
-  };
+  return (
+    <TouchableOpacity
+      style={{ width: gridTileWidth, marginBottom: GRID_GAP }}
+      onPress={() => onGamePress?.(item)}
+      activeOpacity={0.85}
+    >
+      <ThemedView style={[styles.gridTile, { height: gridTileWidth * 1.2 }]}>
+        <Image
+          source={{ uri: item.background_image }}
+          style={styles.gridImage}
+          resizeMode="cover"
+        />
+        
+        <View style={styles.favoriteIcon}>
+          <FavoriteHeart game={{ id: item.id, name: item.name }} />
+        </View>
+      </ThemedView>
+
+      <ThemedText numberOfLines={1} style={styles.gridTitle}>
+        {item.name}
+      </ThemedText>
+    </TouchableOpacity>
+  );
+};
+
 
   const renderImmersiveItem = ({ item }: { item: Game; index: number }) => {
     const platformNames = Array.isArray(item.platforms)
@@ -256,6 +263,9 @@ export default function GameList({
               ]}
               resizeMode="cover"
             />
+            <View style={styles.favoriteIconImmersive}>
+              <FavoriteHeart game={{ id: item.id, name: item.name }} />
+            </View>
             <BlurView intensity={28} tint="dark" style={styles.floatingPill}>
               <View style={styles.pillRow}>
                 <ThemedText style={styles.pillStar}>★</ThemedText>
@@ -886,5 +896,19 @@ const createStyles = (colors: typeof Colors.light | typeof Colors.dark) =>
       color: colors.text,
       fontSize: 12,
       opacity: 0.85,
+    },
+    favoriteIcon: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+    backgroundColor: "rgba(0,0,0,0.35)",
+    borderRadius: 999,
+    },
+    favoriteIconImmersive: {
+      position: "absolute",
+      top: 10,
+      right: 10,
+      backgroundColor: "rgba(0,0,0,0.35)",
+      borderRadius: 999,
     },
   });

@@ -17,6 +17,8 @@ import { GameDetails } from "@/models/Game";
 import { useNavigation } from "@react-navigation/native";
 import { useLocalSearchParams } from "expo-router";
 import { useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { showMessage } from "react-native-flash-message";
+
 import {
   ActivityIndicator,
   Linking,
@@ -42,13 +44,32 @@ export default function GameDetailsScreen() {
   );
 
   const onToggleFavorite = async () => {
-  if (!id) return;
-  if (isFav) {
-    await remove(id as string);
-  } else {
-    await add(id as string);
-  }
-};
+    if (!id) return;
+    try {
+      if (isFav) {
+        await remove(id as string);
+        showMessage({
+          message: "Removed from Favorites",
+          type: "success",
+          position: "bottom",
+        });
+      } else {
+        await add(id as string);
+        showMessage({
+          message: "Added to Favorites",
+          type: "success",
+          position: "bottom",
+        });
+      }
+    } catch (e: any) {
+      showMessage({
+        message: "Action failed",
+        description: e?.message || "Something went wrong",
+        type: "danger",
+        position: "bottom",
+      });
+    }
+  };
 
   useLayoutEffect(() => {
     navigation.setOptions({
@@ -200,9 +221,15 @@ export default function GameDetailsScreen() {
             <Button
               title={isFav ? "Remove from Favorites" : "Add to Favorite"}
               size="lg"
+              variant="solid"
               onPress={onToggleFavorite}
               disabled={addPending || removing}
               loading={addPending || removing}
+              style={
+                isFav
+                  ? { backgroundColor: colors.error, borderColor: colors.error }
+                  : undefined
+              }
             />
           </View>
 

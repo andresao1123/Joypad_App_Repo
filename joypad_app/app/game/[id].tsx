@@ -36,7 +36,8 @@ export default function GameDetailsScreen() {
   const colors = useColors();
 
   const { user } = useContext(UserContext);
-  const { favorites, add, remove, addPending, removing } = useFavorites(user?.id);
+  const userId = user?.id ? Number(user.id) : undefined;
+  const { favorites, add, remove, addPending, removing } = useFavorites(userId);
 
   const isFav = useMemo(
     () => favorites.some((f) => String(f.game_id) === String(id)),

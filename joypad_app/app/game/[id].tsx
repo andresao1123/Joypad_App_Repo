@@ -9,12 +9,14 @@ import GameStoresGrid from "@/components/game/GameStoresGrid";
 import SafeScreen from "@/components/SafeScreen";
 import { ThemedText } from "@/components/ThemedText";
 import Button from "@/components/ui/Button";
+import { UserContext } from "@/contexts/userContext";
+import useFavorites from "@/hooks/api/useFavorites";
 import { getGameDetails } from "@/hooks/joypad_api/client/games";
 import useColors from "@/hooks/useColors";
 import { GameDetails } from "@/models/Game";
 import { useNavigation } from "@react-navigation/native";
 import { useLocalSearchParams } from "expo-router";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Linking,
@@ -30,6 +32,23 @@ export default function GameDetailsScreen() {
   const [errorText, setErrorText] = useState<string | null>(null);
   const [gameDetails, setGameDetails] = useState<GameDetails | null>(null);
   const colors = useColors();
+
+  const { user } = useContext(UserContext);
+  const { favorites, add, remove, addPending, removing } = useFavorites(user?.id);
+
+  const isFav = useMemo(
+    () => favorites.some((f) => String(f.game_id) === String(id)),
+    [favorites, id]
+  );
+
+  const onToggleFavorite = async () => {
+  if (!id) return;
+  if (isFav) {
+    await remove(id as string);
+  } else {
+    await add(id as string);
+  }
+};
 
   useLayoutEffect(() => {
     navigation.setOptions({
@@ -176,6 +195,16 @@ export default function GameDetailsScreen() {
             achievementsCount={gameDetails.achievements_count}
             reviewsTextCount={Number(gameDetails.reviews_text_count)}
           />
+
+          <View style={styles.section}>
+            <Button
+              title={isFav ? "Remove from Favorites" : "Add to Favorite"}
+              size="lg"
+              onPress={onToggleFavorite}
+              disabled={addPending || removing}
+              loading={addPending || removing}
+            />
+          </View>
 
           {gameDetails.website ? (
             <View style={styles.section}>

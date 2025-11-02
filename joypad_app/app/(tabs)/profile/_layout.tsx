@@ -36,6 +36,12 @@ export default function ProfileStackLayout() {
             title: "Profile Overview", 
             headerBackTitle: backTitle,
             }} />
+        <Stack.Screen 
+          name="favorites" 
+          options={{ 
+            title: "Favorite Game", 
+            headerBackTitle: backTitle 
+            }} />
       </Stack>
       <FlashMessage
         position="bottom"

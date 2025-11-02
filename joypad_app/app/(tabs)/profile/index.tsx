@@ -11,8 +11,8 @@ import React, { useCallback, useContext, useMemo, useState } from "react";
 
 import { User } from "@/models/user";
 import {
-  Alert,
   ActivityIndicator,
+  Alert,
   Image,
   Pressable,
   StyleSheet,
@@ -162,9 +162,8 @@ export default function ProfileMenuScreen() {
               styles.menuButton,
               pressed && styles.btnPressed,
             ]}
-            onPress={() => {
-              /*  */
-            }}
+            onPress={() => router.push("/profile/favorites")}
+
           >
             <Text style={styles.menuButtonLabel}>Favorite Games</Text>
           </Pressable>

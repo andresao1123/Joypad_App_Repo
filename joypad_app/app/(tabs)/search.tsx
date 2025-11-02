@@ -24,24 +24,30 @@ export default function SearchScreen() {
   const [searchInputValue, setSearchInputValue] = useState("");
   const [submittedQueryValue, setSubmittedQueryValue] = useState("");
   const [visibleResultsCount, setVisibleResultsCount] = useState(RESULTS_STEP);
+  const [filteredResults, setFilteredResults] = useState<Game[]>([]);
 
   const { data, isPending, isFetching, error, refetch } = useGameSearch({
     query: submittedQueryValue,
     ordering: "-rating",
   });
 
-  const allResults = useMemo(() => {
-    if (!data?.results) {
-      return [] as Game[];
+  useEffect(() => {
+    setVisibleResultsCount(RESULTS_STEP);
+  }, [submittedQueryValue]);
+
+  useEffect(() => {
+    if (submittedQueryValue.length === 0) {
+      setFilteredResults([]);
+      return;
     }
 
-    if (submittedQueryValue.length === 0) {
-      return [] as Game[];
+    if (!data?.results) {
+      return;
     }
 
     const normalizedQueryValue = submittedQueryValue.toLowerCase();
 
-    return data.results.filter((gameItem) => {
+    const nextResults = data.results.filter((gameItem) => {
       const gameNameMatches = gameItem.name
         .toLowerCase()
         .includes(normalizedQueryValue);
@@ -68,21 +74,19 @@ export default function SearchScreen() {
 
       return platformMatches;
     });
+
+    setFilteredResults(nextResults);
   }, [data?.results, submittedQueryValue]);
 
-  useEffect(() => {
-    setVisibleResultsCount(RESULTS_STEP);
-  }, [submittedQueryValue, data?.results]);
-
   const visibleResults = useMemo(() => {
-    if (allResults.length === 0) {
+    if (filteredResults.length === 0) {
       return [] as Game[];
     }
 
-    return allResults.slice(0, visibleResultsCount);
-  }, [allResults, visibleResultsCount]);
+    return filteredResults.slice(0, visibleResultsCount);
+  }, [filteredResults, visibleResultsCount]);
 
-  const hasMoreResults = visibleResults.length < allResults.length;
+  const hasMoreResults = visibleResults.length < filteredResults.length;
 
   const hasActiveQuery = submittedQueryValue.length > 0;
   const isInitialLoading = hasActiveQuery && isPending;

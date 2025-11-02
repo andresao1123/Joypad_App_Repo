@@ -718,6 +718,7 @@ const createStyles = (colors: typeof Colors.light | typeof Colors.dark) =>
       justifyContent: "center",
       alignItems: "center",
       gap: 16,
+      backgroundColor: colors.secondary,
     },
     loadingText: {
       fontSize: 16,

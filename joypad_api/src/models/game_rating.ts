@@ -11,7 +11,7 @@ export interface GameRatingAttributes {
   updated_at: Date;
 }
 
-type GameRatingCreationAttributes = Optional<GameRatingAttributes, "id">;
+type GameRatingCreationAttributes = Optional<GameRatingAttributes, "id" | "created_at" | "updated_at">;
 
 export class GameRating
   extends Model<GameRatingAttributes, GameRatingCreationAttributes>

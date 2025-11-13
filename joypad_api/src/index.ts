@@ -15,6 +15,8 @@ import { syncGamesStores } from "./controllers/games_controller";
 import path from "path";
 import { settingsRoutes } from "./routes/settings_routes";
 import twilio from "twilio";
+import { ratingsRoutes } from "./routes/ratings_routes";
+import { threadRoutes } from "./routes/thread_routes";
 
 dotenv.config();
 
@@ -27,7 +29,10 @@ const PORT = process.env.PORT || 3000;
 app.use(corsMiddleware);
 app.use(express.json());
 
-const twillio_client = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
+const twillio_client = twilio(
+  process.env.TWILIO_ACCOUNT_SID,
+  process.env.TWILIO_AUTH_TOKEN
+);
 export { twillio_client };
 
 const server = http.createServer(app);
@@ -62,25 +67,25 @@ app.post("/api/getToken", validateTokenRequest, (req, res) => {
 
 app.get("/api/socket-test/:userId", (req: Request, res: Response) => {
   const { userId } = req.params;
-  
+
   try {
     const socketManager = SocketManager.getInstance();
     const roomInfo = socketManager.getRoomInfo(userId as string);
-    
+
     console.log(`Test socket para usuario: ${userId}`);
-    
+
     // Emitir evento de prueba
-    socketManager.emitToUser(userId as string, "test-event", { 
+    socketManager.emitToUser(userId as string, "test-event", {
       message: "Test desde API",
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
-    
-    res.json({ 
+
+    res.json({
       success: true,
       userId,
       roomInfo,
       totalConnected: socketManager.getConnectedSockets(),
-      message: "Evento emitido. Revisa la app móvil."
+      message: "Evento emitido. Revisa la app móvil.",
     });
   } catch (error: any) {
     console.error("Error en socket test:", error);
@@ -93,7 +98,9 @@ const routes = [
   { path: "/games", handler: gamesRoutes },
   { path: "/auth", handler: authRoutes },
   { path: "/user", handler: userRoutes },
-  { path: "/settings", handler: settingsRoutes }
+  { path: "/settings", handler: settingsRoutes },
+  { path: "/ratings", handler: ratingsRoutes },
+  { path: "/threads", handler: threadRoutes },
 ];
 
 const apiRouter = Router();
@@ -106,7 +113,6 @@ app.get("/", (req: Request, res: Response) => {
 server.listen(PORT, () => {
   console.log(`Joypad API corriendo en http://localhost:${PORT}`);
 
-  
   (async () => {
     try {
       await syncGamesStores();

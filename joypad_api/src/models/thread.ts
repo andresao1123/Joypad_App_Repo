@@ -1,10 +1,10 @@
-import { DataTypes, Model, Optional, Sequelize } from "sequelize";
+import { BelongsToManyAddAssociationMixin,BelongsToManyGetAssociationsMixin,BelongsToManySetAssociationsMixin, DataTypes, Model, Optional, Sequelize } from "sequelize";
 import { Category } from "./category";
 import { User } from "./user";
+import { ThreadCategory } from "./ThreadCategory ";
 
 export interface ThreadAttributes {
   id: number;
-  category_id: number;
   creator_id: string;
   title: string;
   comment: string | null;
@@ -12,14 +12,16 @@ export interface ThreadAttributes {
   updated_at: Date;
 }
 
-type ThreadCreationAttributes = Optional<ThreadAttributes, "id">;
+type ThreadCreationAttributes = Optional<
+  ThreadAttributes,
+  "id" | "created_at" | "updated_at"
+>;
 
 export class Thread
   extends Model<ThreadAttributes, ThreadCreationAttributes>
   implements ThreadAttributes
 {
   declare id: number;
-  declare category_id: number;
   declare creator_id: string;
   declare title: string;
   declare comment: string | null;
@@ -27,6 +29,10 @@ export class Thread
   declare updated_at: Date;
   declare category: Category;
   declare creator: User;
+
+  declare $add: BelongsToManyAddAssociationMixin<Category, number>;
+  declare $get: BelongsToManyGetAssociationsMixin<Category>;
+  declare $set: BelongsToManySetAssociationsMixin<Category, number>;
 
   static initModel(sequelize: Sequelize): typeof Thread {
     Thread.init(
@@ -36,7 +42,6 @@ export class Thread
           autoIncrement: true,
           primaryKey: true,
         },
-        category_id: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false },
         creator_id: { type: DataTypes.STRING(255), allowNull: false },
         title: { type: DataTypes.STRING(100), allowNull: false },
         comment: { type: DataTypes.TEXT, allowNull: true },
@@ -56,6 +61,11 @@ export class Thread
 
   static associate() {
     Thread.belongsTo(User, { foreignKey: "creator_id", as: "creator" });
-    Thread.belongsTo(Category, { foreignKey: "category_id", as: "category" });
+    Thread.belongsToMany(Category, {
+      through: ThreadCategory,
+      foreignKey: "thread_id",
+      otherKey: "category_id",
+      as: "categories",
+    });
   }
 }

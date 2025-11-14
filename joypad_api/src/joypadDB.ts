@@ -14,7 +14,7 @@ import {FavoriteListGame } from "./models/favorite_list_games";
 import mysql2 from "mysql2";
 import { VerificationCode } from "./models/verification_code";
 import { Metadata } from "./models/metadata";
-import { ThreadCategory } from "./models/ThreadCategory ";
+import { ThreadCategory } from "./models/threadCategory ";
 
 dotenv.config();
 

@@ -1,7 +1,7 @@
 import { BelongsToManyAddAssociationMixin,BelongsToManyGetAssociationsMixin,BelongsToManySetAssociationsMixin, DataTypes, Model, Optional, Sequelize } from "sequelize";
 import { Category } from "./category";
 import { User } from "./user";
-import { ThreadCategory } from "./ThreadCategory ";
+import { ThreadCategory } from "./threadCategory ";
 
 export interface ThreadAttributes {
   id: number;

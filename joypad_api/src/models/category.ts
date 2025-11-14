@@ -1,6 +1,6 @@
 import { DataTypes, Model, Optional, Sequelize } from "sequelize";
-import { ThreadCategory } from "./ThreadCategory ";
 import { Thread } from "./thread";
+import { ThreadCategory } from "./threadCategory ";
 
 export interface CategoriesAttributes {
   id: number;

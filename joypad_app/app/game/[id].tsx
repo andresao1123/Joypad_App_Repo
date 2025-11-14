@@ -11,9 +11,11 @@ import { ThemedText } from "@/components/ThemedText";
 import Button from "@/components/ui/Button";
 import { UserContext } from "@/contexts/userContext";
 import useFavorites from "@/hooks/api/useFavorites";
+import { useGameRatings } from "@/hooks/api/useRatings";
 import { getGameDetails } from "@/hooks/joypad_api/client/games";
 import useColors from "@/hooks/useColors";
 import { GameDetails } from "@/models/Game";
+import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
@@ -49,6 +51,12 @@ export default function GameDetailsScreen() {
     () => (typeof gameDetails?.id === "number" && Number.isFinite(gameDetails.id) ? gameDetails.id : NaN),
     [gameDetails?.id]
   );
+  
+  const {
+    ratings,
+    loading: ratingsLoading,
+    error: ratingsError,
+  } = useGameRatings(Number.isFinite(gameId) ? gameId: undefined)
 
   const isFav = useMemo(
     () => Number.isFinite(gameId) && favorites.some((f: any) => Number(f.game_id) === gameId),
@@ -196,6 +204,53 @@ export default function GameDetailsScreen() {
             achievementsCount={gameDetails.achievements_count}
             reviewsTextCount={Number(gameDetails.reviews_text_count)}
           />
+
+          <View style={styles.section}>
+            <ThemedText type="subtitle">User Ratings</ThemedText>
+
+            {ratingsLoading && (
+              <ThemedText style={{ marginTop: 8 }}>Loading ratings...<ActivityIndicator/></ThemedText>
+            )}
+
+            {ratingsError && (
+              <ThemedText style={{ marginTop: 8, color: colors.error }}>
+                Failed to load ratings
+              </ThemedText>
+            )}
+
+            {!ratingsLoading && ratings.length === 0 && !ratingsError && (
+              <ThemedText style={{ marginTop: 8 }}>
+                No ratings yet for this game.
+              </ThemedText>
+            )}
+
+            {!ratingsLoading &&
+              ratings.map((r) => (
+                <View
+                  key={r.id}
+                  style={{
+                    marginTop: 8,
+                    padding: 12,
+                    borderRadius: 8,
+                    borderWidth: 1,
+                    borderColor: colors.borderColor,
+                  }}
+                >
+                  <ThemedText style={{ fontWeight: "600" }}>
+                    User: {r.user_id}
+                  </ThemedText>
+
+                  <Ionicons name="star" size={14} color={colors.text} />
+                  <ThemedText style={{ marginLeft: 4 }}>
+                    {r.star_rate} / 5
+                  </ThemedText>
+
+                  {r.comment ? (
+                    <ThemedText style={{ marginTop: 4 }}>{r.comment}</ThemedText>
+                  ) : null}
+                </View>
+              ))}
+          </View>
 
           <View style={styles.section}>
             <Button

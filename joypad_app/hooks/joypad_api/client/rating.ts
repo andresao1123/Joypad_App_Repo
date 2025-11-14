@@ -1,15 +1,14 @@
 import { GameRating } from "@/types/api/Rating";
 import { authenticatedFetch } from "./auth";
-const baseUrl = `/ratings/get-game-ratings`;
+
+const getUrl = `/ratings/get-game-ratings`;
 
 export async function getGameRatings(
   gameId: string | number
 ): Promise<GameRating[]> {
-  const url = `${baseUrl}?gameId=${String(gameId)}`;
-
   try {
     const res = await authenticatedFetch(
-      `${baseUrl}?gameId=${String(gameId)}`,
+      `${getUrl}?gameId=${String(gameId)}`,
       {
         method: "GET",
         returnRaw: true,

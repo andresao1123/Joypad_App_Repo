@@ -1,4 +1,5 @@
-import { GameRating, getGameRatings } from "@/hooks/joypad_api/client/rating";
+import { getGameRatings } from "@/hooks/joypad_api/client/rating";
+import { GameRating } from "@/types/api/Rating";
 import { useQuery } from "@tanstack/react-query";
 
 export function useGameRatings(gameId?: number) {

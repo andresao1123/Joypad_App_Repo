@@ -18,7 +18,7 @@ export const getAllCategories = async (req: Request, res: Response) => {
   }
 };
 
-class CategoriesController {
+export class CategoriesController {
   static async createCategory(name: string): Promise<Category | null> {
     try {
       const existingCategory = await Category.findOne({

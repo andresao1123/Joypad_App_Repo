@@ -32,25 +32,26 @@ export async function getGameRatings(
 
 export async function editGameRating(params: {
   ratingId: number;
-  userId: number | string;
+  userId:  string;
   rating?: number;
   comment?: string;
-  title?: string;
 }) {
   const res = await authenticatedFetch(editUrl, {
     method: "PUT",
     returnRaw: true,
+    headers: {
+      "Content-Type": "application/json",  
+    },
     body: JSON.stringify({
-      ratingId: params.ratingId,
-      userId: params.userId,
-      rating: params.rating,
-      comment: params.comment,
-      title: params.title,
+        ratingId: params.ratingId,             
+        userId: params.userId,          
+        rating: params.rating,        
+        comment: params.comment,
     }),
   });
+  console.log(res);
 
   const data = await res.json();
-
   if (!data?.success) {
     throw new Error(data?.error || "Failed to edit rating");
   }

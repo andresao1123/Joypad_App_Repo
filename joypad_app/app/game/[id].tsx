@@ -11,15 +11,16 @@ import { ThemedText } from "@/components/ThemedText";
 import Button from "@/components/ui/Button";
 import { UserContext } from "@/contexts/userContext";
 import useFavorites from "@/hooks/api/useFavorites";
-import { useGameRatings } from "@/hooks/api/useRatings";
+import { useEditRating, useGameRatings } from "@/hooks/api/useRatings";
 import { getGameDetails } from "@/hooks/joypad_api/client/games";
 import useColors from "@/hooks/useColors";
 import { GameDetails } from "@/models/Game";
+import { GameRating } from "@/types/api/Rating";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Linking, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Linking, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from "react-native";
 import { showMessage } from "react-native-flash-message";
 
 export default function GameDetailsScreen() {
@@ -30,6 +31,9 @@ export default function GameDetailsScreen() {
   const [errorText, setErrorText] = useState<string | null>(null);
   const [gameDetails, setGameDetails] = useState<GameDetails | null>(null);
   const colors = useColors();
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingStars, setEditingStars] = useState(0);
+  const [editingComment, setEditingComment] = useState("");
 
   const { user } = useContext(UserContext);
   const userId = useMemo(
@@ -57,6 +61,43 @@ export default function GameDetailsScreen() {
     loading: ratingsLoading,
     error: ratingsError,
   } = useGameRatings(Number.isFinite(gameId) ? gameId: undefined)
+
+  const averageRating =
+  ratings.length > 0
+    ? ratings.reduce((sum, r) => sum + (r.star_rate ?? 0), 0) / ratings.length
+    : 0;
+
+  const {
+    mutateAsync: editRatingMutation,
+    isPending: editingRating,
+  } = useEditRating(Number.isFinite(gameId) ? gameId : undefined);
+
+  const startEdit = (r: GameRating) => {
+    setEditingId(r.id);
+    setEditingStars(r.star_rate ?? 0);
+    setEditingComment(r.comment ?? "");
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditingStars(0);
+    setEditingComment("");
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editingId || !user) return;
+    try {
+      await editRatingMutation({
+        ratingId: editingId,
+        userId: user.id,
+        rating: editingStars,
+        comment: editingComment,
+      });
+      cancelEdit();
+    } catch (e) {
+      console.log("edit rating error", e);
+    }
+  };
 
   const isFav = useMemo(
     () => Number.isFinite(gameId) && favorites.some((f: any) => Number(f.game_id) === gameId),
@@ -118,7 +159,7 @@ export default function GameDetailsScreen() {
     async function run() {
       try {
         setIsLoading(true);
-        const response = await getGameDetails(id!); // giữ nguyên cách gọi theo route param (id/slug tuỳ API của bạn)
+        const response = await getGameDetails(id!); 
         if (isMounted) setGameDetails(response);
       } catch {
         if (isMounted) setErrorText("Failed to load game details");
@@ -206,51 +247,125 @@ export default function GameDetailsScreen() {
           />
 
           <View style={styles.section}>
-            <ThemedText type="subtitle">User Ratings</ThemedText>
+      <ThemedText type="subtitle">User Ratings</ThemedText>
+      {!ratingsLoading &&
+        !ratingsError &&
+        ratings.map((r) => {
+          const isOwner = user && String(r.user_id) === String(user.id);
+          const isEditing = editingId === r.id;
 
-            {ratingsLoading && (
-              <ThemedText style={{ marginTop: 8 }}>Loading ratings...<ActivityIndicator/></ThemedText>
-            )}
-
-            {ratingsError && (
-              <ThemedText style={{ marginTop: 8, color: colors.error }}>
-                Failed to load ratings
+          return (
+            <View
+              key={r.id}
+              style={{
+                marginTop: 8,
+                padding: 12,
+                borderRadius: 8,
+                borderWidth: 1,
+                borderColor: colors.borderColor,
+              }}
+            >
+              <ThemedText style={{ fontWeight: "600" }}>
+                User: {r.user_id}
               </ThemedText>
-            )}
 
-            {!ratingsLoading && ratings.length === 0 && !ratingsError && (
-              <ThemedText style={{ marginTop: 8 }}>
-                No ratings yet for this game.
-              </ThemedText>
-            )}
+              {isEditing ? (
+                <>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      marginTop: 4,
+                    }}
+                  >
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <TouchableOpacity
+                        key={star}
+                        onPress={() => setEditingStars(star)}
+                      >
+                        <Ionicons
+                          name={
+                            star <= editingStars ? "star" : "star-outline"
+                          }
+                          size={18}
+                          color={colors.text}
+                          style={{ marginRight: 4 }}
+                        />
+                      </TouchableOpacity>
+                    ))}
+                  </View>
 
-            {!ratingsLoading &&
-              ratings.map((r) => (
-                <View
-                  key={r.id}
-                  style={{
-                    marginTop: 8,
-                    padding: 12,
-                    borderRadius: 8,
-                    borderWidth: 1,
-                    borderColor: colors.borderColor,
-                  }}
-                >
-                  <ThemedText style={{ fontWeight: "600" }}>
-                    User: {r.user_id}
-                  </ThemedText>
+                  <TextInput
+                    style={{
+                      marginTop: 8,
+                      padding: 8,
+                      borderRadius: 6,
+                      borderWidth: 1,
+                      borderColor: colors.borderColor,
+                    }}
+                    value={editingComment}
+                    onChangeText={setEditingComment}
+                    placeholder="Update your comment"
+                    multiline
+                  />
 
-                  <Ionicons name="star" size={14} color={colors.text} />
-                  <ThemedText style={{ marginLeft: 4 }}>
-                    {r.star_rate} / 5
-                  </ThemedText>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      marginTop: 8,
+                      justifyContent: "flex-end",
+                    }}
+                  >
+                    <Button
+                      title="Cancel"
+                      onPress={cancelEdit}
+                      disabled={editingRating}
+                    />
+                    <View style={{ width: 8 }} />
+                    <Button
+                      title={editingRating ? "Saving..." : "Save"}
+                      onPress={handleSaveEdit}
+                    />
+                  </View>
+                </>
+              ) : (
+                <>
+                  {/* View mode */}
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      marginTop: 4,
+                    }}
+                  >
+                    <Ionicons name="star" size={14} color={colors.text} />
+                    <ThemedText style={{ marginLeft: 4 }}>
+                      {r.star_rate} / 5
+                    </ThemedText>
+                  </View>
 
                   {r.comment ? (
-                    <ThemedText style={{ marginTop: 4 }}>{r.comment}</ThemedText>
+                    <ThemedText style={{ marginTop: 4 }}>
+                      {r.comment}
+                    </ThemedText>
                   ) : null}
-                </View>
-              ))}
-          </View>
+
+                  {isOwner && (
+                    <TouchableOpacity
+                      style={{ marginTop: 8, alignSelf: "flex-end" }}
+                      onPress={() => startEdit(r)}
+                    >
+                      <ThemedText style={{ color: colors.text }}>
+                        Edit rating
+                      </ThemedText>
+                    </TouchableOpacity>
+                  )}
+                </>
+              )}
+            </View>
+          );
+        })}
+    </View>
 
           <View style={styles.section}>
             <Button

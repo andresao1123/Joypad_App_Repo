@@ -30,7 +30,7 @@ export class Category
           primaryKey: true,
         },
         name: { type: DataTypes.STRING(100), allowNull: false },
-        created_at: { type: DataTypes.DATE, allowNull: false },
+        created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
       },
       {
         sequelize,

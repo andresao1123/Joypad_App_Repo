@@ -51,8 +51,8 @@ export class Answer
         comment: { type: DataTypes.TEXT, allowNull: false },
         up_votes: { type: DataTypes.BIGINT, allowNull: false, defaultValue: 0 },
         down_votes: { type: DataTypes.BIGINT, allowNull: false, defaultValue: 0 },
-        created_at: { type: DataTypes.DATE, allowNull: false },
-        updated_at: { type: DataTypes.DATE, allowNull: false },
+        created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
+        updated_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
       },
       {
         sequelize,

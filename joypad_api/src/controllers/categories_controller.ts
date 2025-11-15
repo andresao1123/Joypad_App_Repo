@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { Category } from "../models/category";
-import { Op } from "sequelize";
+import { Op, Sequelize } from "sequelize";
 
 export const getAllCategories = async (req: Request, res: Response) => {
   try {
@@ -21,8 +21,20 @@ export const getAllCategories = async (req: Request, res: Response) => {
 export class CategoriesController {
   static async createCategory(name: string): Promise<Category | null> {
     try {
+      const normalizedInput = name.toLowerCase();
+
       const existingCategory = await Category.findOne({
-        where: { name: { [Op.like]: `%${name}%` } },
+        where: Sequelize.where(
+          Sequelize.fn("LOWER", Sequelize.literal(`'${normalizedInput}'`)),
+          {
+            [Op.like]: Sequelize.fn(
+              "CONCAT",
+              "%",
+              Sequelize.fn("LOWER", Sequelize.col("name")),
+              "%"
+            ),
+          }
+        ),
       });
 
       if (existingCategory) {
@@ -32,7 +44,7 @@ export class CategoriesController {
       return newCategory;
     } catch (error: any) {
       console.log("error:", error.message || error);
-      return null
+      return null;
     }
   }
 }

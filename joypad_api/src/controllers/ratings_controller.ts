@@ -1,5 +1,7 @@
 import { Request, Response } from "express";
 import { GameRating } from "../models/game_rating";
+import { User } from "../models/user";
+import { Profile } from "../models/profile";
 
 export const getGameRatings = async (req: Request, res: Response) => {
   try {
@@ -18,6 +20,18 @@ export const getGameRatings = async (req: Request, res: Response) => {
     const ratings = await GameRating.findAll({
       where: { game_id: gameId },
       order: [["created_at", "DESC"]],
+      include: [
+        {
+          model: User,
+          as: "user",
+          include: [
+            {
+              model: Profile,
+              as: "profile",
+            },
+          ],
+        },
+      ],
     });
     res.status(200).json({
       success: true,
@@ -60,7 +74,7 @@ export const getUserRatings = async (req: Request, res: Response) => {
 export const submitGameRating = async (req: Request, res: Response) => {
   try {
     const { userId, gameId, rating, comment } = req.body;
-    if (!userId || !gameId || rating === undefined) {
+    if (!userId || !gameId || (rating === undefined || rating ===0)) {
       return res
         .status(400)
         .json({ error: "userId, gameId, and rating are required" });
@@ -70,6 +84,17 @@ export const submitGameRating = async (req: Request, res: Response) => {
       game_id: gameId,
       star_rate: rating || null,
       comment: comment || null,
+    });
+    await newRating.reload({
+      include: [
+        {
+          model: User,
+          as: "user",
+          include: [
+            { model: Profile, as: "profile" }, 
+          ],
+        },
+      ],
     });
     res.status(201).json({
       success: true,

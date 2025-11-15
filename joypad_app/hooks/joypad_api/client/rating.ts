@@ -1,4 +1,5 @@
-import { GameRating } from "@/types/api/Rating";
+
+import { GameRating } from "@/models/game_rating";
 import { authenticatedFetch } from "./auth";
 
 const getUrl = `/ratings/get-game-ratings`;
@@ -56,5 +57,31 @@ export async function editGameRating(params: {
     throw new Error(data?.error || "Failed to edit rating");
   }
 
+  return data.data as GameRating;
+}
+
+export async function createGameRating(params: {
+  userId: string;
+  gameId: number;
+  rating: number;
+  comment?: string;
+}) {
+  const res = await authenticatedFetch(`/ratings/submit-game-rating`, {
+    method: "POST",
+    returnRaw: true,
+    headers: {
+      "Content-Type": "application/json",  
+    },
+    body: JSON.stringify({
+        userId: params.userId,
+        gameId: params.gameId,
+        rating: params.rating,
+        comment: params.comment,
+    }),
+  });
+  const data = await res.json();
+  if (!data?.success) {
+    throw new Error(data?.error || "Failed to create rating");
+  }
   return data.data as GameRating;
 }

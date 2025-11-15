@@ -1,5 +1,9 @@
-import { editGameRating, getGameRatings } from "@/hooks/joypad_api/client/rating";
-import { GameRating } from "@/types/api/Rating";
+import {
+  createGameRating,
+  editGameRating,
+  getGameRatings,
+} from "@/hooks/joypad_api/client/rating";
+import { GameRating } from "@/models/game_rating";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export function useGameRatings(gameId?: number) {
@@ -28,6 +32,36 @@ export function useEditRating(gameId?: number) {
         queryClient.invalidateQueries({
           queryKey: ["game-ratings", gameId],
         });
+      }
+    },
+  });
+
+  return mutation;
+}
+
+export function useCreateRating(gameId?: number) {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation<
+    GameRating,
+    Error,
+    {
+      userId: string;
+      gameId: number;
+      rating: number;
+      comment?: string;
+    }
+  >({
+    mutationFn: createGameRating,
+    onSuccess: (newRating) => {
+      if (typeof gameId === "number") {
+        queryClient.setQueryData(
+          ["game-ratings", gameId],
+          (old: GameRating[] | undefined) => {
+            if (!old) return [newRating];
+            return [newRating, ...old];
+          }
+        );
       }
     },
   });

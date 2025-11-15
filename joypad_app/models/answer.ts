@@ -12,7 +12,8 @@ export interface Answer {
   created_at: Date;
   updated_at: Date;
  
-  answer?: Answer | null;
+  parent?: Answer | null;
+  replies?: Answer[] | null;
   thread?: Thread | null;
   user?: User | null;
 }

@@ -17,6 +17,7 @@ import { settingsRoutes } from "./routes/settings_routes";
 import twilio from "twilio";
 import { ratingsRoutes } from "./routes/ratings_routes";
 import { threadRoutes } from "./routes/thread_routes";
+import { answerRoutes } from "./routes/answer_routes";
 
 dotenv.config();
 
@@ -101,6 +102,7 @@ const routes = [
   { path: "/settings", handler: settingsRoutes },
   { path: "/ratings", handler: ratingsRoutes },
   { path: "/threads", handler: threadRoutes },
+  { path: "/answers", handler: answerRoutes },
 ];
 
 const apiRouter = Router();

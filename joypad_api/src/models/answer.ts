@@ -14,7 +14,10 @@ export interface AnswersAttributes {
   updated_at: Date;
 }
 
-type AnswersCreationAttributes = Optional<AnswersAttributes, "id">;
+type AnswersCreationAttributes = Optional<
+  AnswersAttributes,
+  "id" | "answer_id" | "created_at" | "updated_at" | "up_votes" | "down_votes"
+>;
 
 export class Answer
   extends Model<AnswersAttributes, AnswersCreationAttributes>
@@ -30,7 +33,8 @@ export class Answer
   declare created_at: Date;
   declare updated_at: Date;
   declare thread?: Thread;
-  declare answer?: Answer;
+  declare parent?: Answer;
+  declare replies?: Answer[];
   declare creator: User;
 
   static initModel(sequelize: Sequelize): typeof Answer {
@@ -45,8 +49,8 @@ export class Answer
         thread_id: { type: DataTypes.BIGINT.UNSIGNED, allowNull: true },
         creator_id: { type: DataTypes.STRING(255), allowNull: false },
         comment: { type: DataTypes.TEXT, allowNull: false },
-        up_votes: { type: DataTypes.BIGINT, allowNull: false },
-        down_votes: { type: DataTypes.BIGINT, allowNull: false },
+        up_votes: { type: DataTypes.BIGINT, allowNull: false, defaultValue: 0 },
+        down_votes: { type: DataTypes.BIGINT, allowNull: false, defaultValue: 0 },
         created_at: { type: DataTypes.DATE, allowNull: false },
         updated_at: { type: DataTypes.DATE, allowNull: false },
       },
@@ -64,6 +68,10 @@ export class Answer
   static associate() {
     Answer.belongsTo(User, { foreignKey: "creator_id", as: "creator" });
     Answer.belongsTo(Thread, { foreignKey: "thread_id", as: "thread" });
-    Answer.belongsTo(Answer, { foreignKey: "answer_id", as: "answer" });
+    Answer.belongsTo(Answer, { foreignKey: "answer_id", as: "parent" });
+    Answer.hasMany(Answer, {
+      as: "replies",
+      foreignKey: "answer_id",
+    });
   }
 }

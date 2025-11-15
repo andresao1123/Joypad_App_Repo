@@ -14,7 +14,7 @@ import {FavoriteListGame } from "./models/favorite_list_games";
 import mysql2 from "mysql2";
 import { VerificationCode } from "./models/verification_code";
 import { Metadata } from "./models/metadata";
-import { ThreadCategory } from "./models/threadCategory ";
+import { ThreadCategory } from "./models/threadCategory";
 
 dotenv.config();
 
@@ -69,6 +69,7 @@ User.associate();
 Profile.associate();
 Settings.associate();
 StoreSettings.associate();
+Category.associate();
 GameRating.associate();
 Thread.associate();
 Answer.associate();

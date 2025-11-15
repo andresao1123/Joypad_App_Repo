@@ -1,7 +1,16 @@
-import { BelongsToManyAddAssociationMixin,BelongsToManyGetAssociationsMixin,BelongsToManySetAssociationsMixin, DataTypes, Model, Optional, Sequelize } from "sequelize";
+import {
+  BelongsToManyAddAssociationMixin,
+  BelongsToManyAddAssociationsMixin,
+  BelongsToManyGetAssociationsMixin,
+  BelongsToManySetAssociationsMixin,
+  DataTypes,
+  Model,
+  Optional,
+  Sequelize,
+} from "sequelize";
 import { Category } from "./category";
 import { User } from "./user";
-import { ThreadCategory } from "./threadCategory ";
+import { ThreadCategory } from "./threadCategory";
 
 export interface ThreadAttributes {
   id: number;
@@ -30,9 +39,10 @@ export class Thread
   declare category: Category;
   declare creator: User;
 
-  declare $add: BelongsToManyAddAssociationMixin<Category, number>;
-  declare $get: BelongsToManyGetAssociationsMixin<Category>;
-  declare $set: BelongsToManySetAssociationsMixin<Category, number>;
+  declare addCategory: BelongsToManyAddAssociationMixin<Category, number>;
+  declare addCategories: BelongsToManyAddAssociationsMixin<Category, number>;
+  declare getCategories: BelongsToManyGetAssociationsMixin<Category>;
+  declare setCategories: BelongsToManySetAssociationsMixin<Category, number>;
 
   static initModel(sequelize: Sequelize): typeof Thread {
     Thread.init(

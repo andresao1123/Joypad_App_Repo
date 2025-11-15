@@ -61,7 +61,7 @@ export const createThread = async (req: Request, res: Response) => {
       comment: content,
     });
 
-    await newThread.$add(category.id);
+    await newThread.addCategory(categoryAttr!.id);
 
     res.status(201).json({
       success: true,

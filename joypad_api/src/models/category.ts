@@ -1,11 +1,11 @@
 import { DataTypes, Model, Optional, Sequelize } from "sequelize";
 import { Thread } from "./thread";
-import { ThreadCategory } from "./threadCategory ";
+import { ThreadCategory } from "./threadCategory";
 
 export interface CategoriesAttributes {
   id: number;
   name: string;
-  created_at: number;
+  created_at: Date;
 }
 
 type CategoriesCreationAttributes = Optional<
@@ -19,7 +19,7 @@ export class Category
 {
   declare id: number;
   declare name: string;
-  declare created_at: number;
+  declare created_at: Date;
 
   static initModel(sequelize: Sequelize): typeof Category {
     Category.init(
@@ -30,13 +30,14 @@ export class Category
           primaryKey: true,
         },
         name: { type: DataTypes.STRING(100), allowNull: false },
-        created_at: { type: DataTypes.BIGINT, allowNull: false },
+        created_at: { type: DataTypes.DATE, allowNull: false },
       },
       {
         sequelize,
         tableName: "categories",
         timestamps: true,
         createdAt: "created_at",
+        updatedAt: false,
       }
     );
     return Category;

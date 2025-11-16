@@ -20,13 +20,13 @@ export default function ThreadsStackLayout() {
       <Stack.Screen
         name="index"
         options={{
-          title: "Threads",
+          headerShown: false,
         }}
       />
       <Stack.Screen
-        name="[gameId]"
+        name="[gameId]/index"
         options={{
-          title: "Discussions",
+          title: "Game Discussions",
           headerBackTitle: "Threads",
         }}
       />

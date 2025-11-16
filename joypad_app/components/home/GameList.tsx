@@ -471,7 +471,11 @@ export default function GameList({
         onEndReached={handleEndReached}
         onEndReachedThreshold={0.5}
         numColumns={viewMode === "grid" ? GRID_COLUMNS : 1}
-        columnWrapperStyle={viewMode === "grid" ? { gap: GRID_GAP } : undefined}
+        columnWrapperStyle={
+          viewMode === "grid"
+            ? { gap: GRID_GAP, justifyContent: "space-between" }
+            : undefined
+        }
         snapToInterval={
           viewMode === "immersive"
             ? IMMERSIVE_CARD_HEIGHT + IMMERSIVE_GAP

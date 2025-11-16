@@ -4,7 +4,10 @@ import { User } from "../models/user";
 import { Sequelize } from "sequelize";
 
 export const getThreadAnswers = async (req: Request, res: Response) => {
-  const { threadId } = req.query as { threadId?: number };
+  const threadId = Number(req.query.threadId);
+  if (isNaN(threadId)) {
+    return res.status(400).json({ error: "Invalid threadId" });
+  }
 
   if (!threadId) {
     return res.status(400).json({ error: "Missing threadId" });
@@ -50,7 +53,10 @@ export const getThreadAnswers = async (req: Request, res: Response) => {
         },
       ],
       order: [
-        [Sequelize.literal("up_votes - down_votes"), "DESC"],
+        [
+          Sequelize.literal("`Answer`.`up_votes` - `Answer`.`down_votes`"),
+          "DESC",
+        ],
         ["created_at", "DESC"],
       ],
     });
@@ -69,33 +75,32 @@ export const getThreadAnswers = async (req: Request, res: Response) => {
 };
 
 export const postAnswer = async (req: Request, res: Response) => {
-  const { thread_id, content, creator_id, answer_id } = req.body;   
-    if (!thread_id || !content || !creator_id) {
-        return res.status(400).json({
-            success: false,
-            message: "thread_id, content, and creator_id are required",
-        });
-    }
-    try {
-        const newAnswer = await Answer.create({
-            thread_id,
-            comment:content,
-            creator_id,
-            answer_id: answer_id || null
-        });
-        res.status(201).json({
-            success: true,
-            data: newAnswer,
-        });
-    }
-    catch (error: any) {
-        console.error("error:", error.message || error);
-        res.status(500).json({
-            success: false,
-            message: "Failed to post answer",
-        });
-    }
-}
+  const { thread_id, content, creator_id, answer_id } = req.body;
+  if (!thread_id || !content || !creator_id) {
+    return res.status(400).json({
+      success: false,
+      message: "thread_id, content, and creator_id are required",
+    });
+  }
+  try {
+    const newAnswer = await Answer.create({
+      thread_id,
+      comment: content,
+      creator_id,
+      answer_id: answer_id || null,
+    });
+    res.status(201).json({
+      success: true,
+      data: newAnswer,
+    });
+  } catch (error: any) {
+    console.error("error:", error.message || error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to post answer",
+    });
+  }
+};
 
 export const editAnswer = async (req: Request, res: Response) => {
   const { answerId, content, userId } = req.body;
@@ -106,38 +111,40 @@ export const editAnswer = async (req: Request, res: Response) => {
     });
   }
 
-  if(!userId){
+  if (!userId) {
     return res.status(400).json({
       success: false,
       message: "userId is required",
     });
   }
-    try {
-        const answer =  await Answer.findByPk(answerId,{include: [{ model: User, as: "creator" }]});
-        if (!answer) {
-            return res.status(404).json({
-                success: false,
-                message: "Answer not found",
-            });
-        }
-        if (answer.creator_id !== userId) {
-            return res.status(403).json({
-                success: false,
-                message: "Unauthorized to edit this answer",
-            });
-        }
-        await answer.update({ comment: content || answer.comment });
-        res.status(200).json({
-            success: true,
-            data: answer,
-        });
-    } catch (error: any) {
-        console.error("error:", error.message || error);
-        res.status(500).json({
-            success: false,
-            message: "Failed to edit answer",
-        });
+  try {
+    const answer = await Answer.findByPk(answerId, {
+      include: [{ model: User, as: "creator" }],
+    });
+    if (!answer) {
+      return res.status(404).json({
+        success: false,
+        message: "Answer not found",
+      });
     }
+    if (answer.creator_id !== userId) {
+      return res.status(403).json({
+        success: false,
+        message: "Unauthorized to edit this answer",
+      });
+    }
+    await answer.update({ comment: content || answer.comment });
+    res.status(200).json({
+      success: true,
+      data: answer,
+    });
+  } catch (error: any) {
+    console.error("error:", error.message || error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to edit answer",
+    });
+  }
 };
 
 export const deleteAnswer = async (req: Request, res: Response) => {
@@ -147,77 +154,77 @@ export const deleteAnswer = async (req: Request, res: Response) => {
       .status(400)
       .json({ success: false, message: "answerId is required" });
   }
-    if(!userId){
-        return res.status(400).json({
-            success: false,
-            message: "userId is required",
-        });
+  if (!userId) {
+    return res.status(400).json({
+      success: false,
+      message: "userId is required",
+    });
+  }
+  try {
+    const answer = await Answer.findByPk(answerId);
+    if (!answer) {
+      return res.status(404).json({
+        success: false,
+        message: "Answer not found",
+      });
     }
-    try {
-        const answer = await Answer.findByPk(answerId);
-        if (!answer) {
-            return res.status(404).json({
-                success: false,
-                message: "Answer not found",
-            });
-        }
-        if (answer.creator_id !== userId) {
-            return res.status(403).json({
-                success: false,
-                message: "Unauthorized to delete this answer",
-            });
-        }
-        await answer.destroy();
-        res.status(200).json({
-            success: true,
-            message: "Answer deleted successfully",
-        });
-    } catch (error: any) {
-        console.error("error:", error.message || error);
-        res.status(500).json({
-            success: false,
-            message: "Failed to delete answer",
-        });
+    if (answer.creator_id !== userId) {
+      return res.status(403).json({
+        success: false,
+        message: "Unauthorized to delete this answer",
+      });
     }
+    await answer.destroy();
+    res.status(200).json({
+      success: true,
+      message: "Answer deleted successfully",
+    });
+  } catch (error: any) {
+    console.error("error:", error.message || error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to delete answer",
+    });
+  }
 };
 
-export const rateAnAnswer = async (req:Request,res:Response) => {
-    const {answerId, upVote,downVote} = req.body;
-    if(!answerId){
-        return res.status(400).json({
-            success: false,
-            message: "answerId is required",
-        });
+export const rateAnAnswer = async (req: Request, res: Response) => {
+  const { answerId, upVote, downVote } = req.body;
+  if (!answerId) {
+    return res.status(400).json({
+      success: false,
+      message: "answerId is required",
+    });
+  }
+  if (!upVote && !downVote) {
+    return res.status(400).json({
+      success: false,
+      message: "Either upVote or downVote must be true",
+    });
+  }
+  try {
+    const answer = await Answer.findByPk(answerId);
+    if (!answer) {
+      return res.status(404).json({
+        success: false,
+        message: "Answer not found",
+      });
     }
-    if(!upVote && !downVote){
-        return res.status(400).json({
-            success: false,
-            message: "Either upVote or downVote must be true",
-        });
+    if (upVote) {
+      await answer.increment("up_votes");
     }
-    try {
-        const answer = await Answer.findByPk(answerId);
-        if (!answer) {
-            return res.status(404).json({
-                success: false,
-                message: "Answer not found",
-            });
-        }
-        if(upVote){
-            await answer.increment('up_votes');
-        }
-        if(downVote){
-            await answer.increment('down_votes');
-        }
-        res.status(200).json({
-            success: true,
-            data: answer,
-        });
-    } catch (error: any) {
-        console.error("error:", error.message || error);
-        res.status(500).json({
-            success: false,
-            message: "Failed to rate answer",
-        });
+    if (downVote) {
+      await answer.increment("down_votes");
     }
-}
+    res.status(200).json({
+      success: true,
+      data: answer,
+    });
+  } catch (error: any) {
+    console.error("error:", error.message || error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to rate answer",
+    });
+  }
+};

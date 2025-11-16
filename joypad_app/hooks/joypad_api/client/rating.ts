@@ -4,6 +4,7 @@ import { authenticatedFetch } from "./auth";
 
 const getUrl = `/ratings/get-game-ratings`;
 const editUrl = `/ratings/edit-game-rating`;
+const deleteUrl = `/ratings/delete-game-rating`; 
 
 export async function getGameRatings(
   gameId: string | number
@@ -84,4 +85,31 @@ export async function createGameRating(params: {
     throw new Error(data?.error || "Failed to create rating");
   }
   return data.data as GameRating;
+}
+
+export async function deleteGameRating( params: {
+    ratingId: number;
+    userId: string;
+}){
+
+    const payload = {
+        userId: params.userId,
+        rating: params.ratingId,
+    }
+
+    const res = await authenticatedFetch(deleteUrl, {
+        method: "DELETE",
+        returnRaw: true,
+        headers: {
+        "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+    });
+
+    const data = await res.json();
+    if(data?.success){
+        return data.data as GameRating[];
+    }
+
+    return [];
 }

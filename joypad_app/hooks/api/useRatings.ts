@@ -1,5 +1,6 @@
 import {
   createGameRating,
+  deleteGameRating,
   editGameRating,
   getGameRatings,
 } from "@/hooks/joypad_api/client/rating";
@@ -67,4 +68,19 @@ export function useCreateRating(gameId?: number) {
   });
 
   return mutation;
+}
+
+export function useDeleteRating(gameId?: number){
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: deleteGameRating,
+    onSuccess: () => {
+      if(typeof gameId === "number" && Number.isFinite(gameId)){
+        queryClient.invalidateQueries({
+          queryKey: ["game-ratings", gameId],
+        });
+      }
+    },
+  });
 }

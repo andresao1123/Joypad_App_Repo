@@ -16,32 +16,50 @@ import {
 import useColors from "@/hooks/useColors";
 import { Answer } from "@/models/answer";
 import { Thread } from "@/models/thread";
+import { Ionicons } from "@expo/vector-icons";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useNavigation } from "expo-router";
 import { useContext, useLayoutEffect, useMemo, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type ComposerMode = "create" | "reply" | "edit";
 
 interface ThreadParams {
-  gameId: string;
-  threadId: string;
-  threadTitle?: string;
-  gameName?: string;
+  gameId?: string | string[];
+  threadId?: string | string[];
+  threadTitle?: string | string[];
+  gameName?: string | string[];
 }
 
 export default function ThreadDetailScreen() {
-  const { threadId, gameName } = useLocalSearchParams<ThreadParams>();
-  const numericThreadId = Number(threadId);
+  const rawParams = useLocalSearchParams();
+  const params = rawParams as unknown as ThreadParams;
+
+  const resolveParamValue = (value?: string | string[]) => {
+    if (!value) {
+      return undefined;
+    }
+
+    if (Array.isArray(value)) {
+      return value[0];
+    }
+
+    return value;
+  };
+
+  const threadIdParam = resolveParamValue(params.threadId);
+  const gameNameValue = resolveParamValue(params.gameName);
+  const numericThreadId = Number(threadIdParam);
   const colors = useColors();
   const { user } = useContext(UserContext);
   const { show } = useToast();
@@ -216,33 +234,23 @@ export default function ThreadDetailScreen() {
 
   useLayoutEffect(() => {
     navigation.setOptions({
-      title: threadData?.title || "Discussion",
-      headerBackTitle: gameName || "Back",
-      headerStyle: { backgroundColor: colors.background },
-      headerTitleStyle: {
-        color: colors.text,
-        fontSize: 18,
-        fontWeight: "600",
-      },
-      headerTintColor: colors.primary,
+      headerShown: false,
     });
-  }, [navigation, threadData?.title, gameName, colors]);
+  }, [navigation]);
 
   const renderThreadHeader = (thread?: Thread | null) => {
     if (!thread) {
       return null;
     }
 
-    return (
-      <View style={[styles.threadCard, { borderColor: colors.tertiary }]}>
-        <View style={styles.threadMeta}>
-          <ThemedText style={[styles.threadMetaText, { color: colors.tertiary }]}>
-            {gameName || "Game discussion"}
-          </ThemedText>
-        </View>
+    const title = thread.title || "Discussion";
+    let categoriesSection = null;
+    let commentSection = null;
 
+    if (thread.categories && thread.categories.length > 0) {
+      categoriesSection = (
         <View style={styles.categoriesRow}>
-          {thread.categories?.map((category) => (
+          {thread.categories.map((category) => (
             <View
               key={category.id}
               style={[
@@ -258,11 +266,65 @@ export default function ThreadDetailScreen() {
             </View>
           ))}
         </View>
+      );
+    }
 
-        {thread.comment ? (
-          <ThemedText style={styles.threadBody}>{thread.comment}</ThemedText>
-        ) : null}
+    if (thread.comment) {
+      commentSection = (
+        <ThemedText style={styles.threadBody}>{thread.comment}</ThemedText>
+      );
+    }
+
+    return (
+      <View
+        style={[
+          styles.threadCard,
+          {
+            borderColor: colors.tertiary,
+            backgroundColor: colors.surface,
+          },
+        ]}
+      >
+        <View style={styles.threadMeta}>
+          <ThemedText
+            style={[styles.threadMetaText, { color: colors.tertiary }]}
+          >
+            {gameNameValue || "Game discussion"}
+          </ThemedText>
+        </View>
+
+        <View style={styles.threadTitleRow}>
+          <ThemedText style={styles.threadTitle} numberOfLines={3}>
+            {title}
+          </ThemedText>
+        </View>
+
+        <View
+          style={[
+            styles.threadDivider,
+            { backgroundColor: colors.surfaceBorder },
+          ]}
+        />
+
+        {categoriesSection}
+
+        {commentSection}
       </View>
+    );
+  };
+
+  const renderToolbarSubtitle = () => {
+    if (!gameNameValue) {
+      return null;
+    }
+
+    return (
+      <ThemedText
+        style={[styles.toolbarSubtitle, { color: colors.tertiary }]}
+        numberOfLines={1}
+      >
+        {gameNameValue}
+      </ThemedText>
     );
   };
 
@@ -293,6 +355,10 @@ export default function ThreadDetailScreen() {
     ? composerBottomInset + 260
     : composerBottomInset + 120;
 
+  const handleGoBack = () => {
+    navigation.goBack();
+  };
+
   return (
     <SafeScreen>
       <KeyboardAvoidingView
@@ -301,6 +367,39 @@ export default function ThreadDetailScreen() {
         keyboardVerticalOffset={keyboardVerticalOffset}
       >
         <View style={styles.screenBody}>
+          <View
+            style={[
+              styles.toolbar,
+              {
+                borderBottomColor: colors.surfaceBorder,
+                backgroundColor: colors.background,
+              },
+            ]}
+          >
+            <Pressable
+              onPress={handleGoBack}
+              style={({ pressed }) => [
+                styles.toolbarButton,
+                {
+                  backgroundColor: colors.surface,
+                  opacity: pressed ? 0.85 : 1,
+                },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+            >
+              <Ionicons name="arrow-back" size={18} color={colors.primary} />
+            </Pressable>
+
+            <View style={styles.toolbarTextContainer}>
+              <ThemedText style={styles.toolbarTitle} numberOfLines={1}>
+                {threadData?.title || "Discussion"}
+              </ThemedText>
+
+              {renderToolbarSubtitle()}
+            </View>
+          </View>
+
           <ScrollView
             style={styles.scroll}
             contentContainerStyle={[
@@ -328,7 +427,12 @@ export default function ThreadDetailScreen() {
               <>
                 {renderThreadHeader(threadData)}
 
-                <View style={styles.answersHeader}>
+                <View
+                  style={[
+                    styles.answersHeader,
+                    { borderBottomColor: colors.surfaceBorder },
+                  ]}
+                >
                   <ThemedText type="subtitle">Answers</ThemedText>
                   <ThemedText style={{ color: colors.tertiary }}>
                     {answers.length} replies
@@ -368,23 +472,22 @@ export default function ThreadDetailScreen() {
                       composerMode === "reply" && activeAnswer?.id === answer.id
                     }
                     replyInputComponent={
-                      composerMode === "reply" && activeAnswer?.id === answer.id
-                        ? (
-                            <AnswerComposerInput
-                              mode={composerMode}
-                              isVisible={true}
-                              onSubmit={handleComposerSubmit}
-                              onClose={closeComposer}
-                              isSubmitting={
-                                postAnswerMutation.isPending ||
-                                updateAnswerMutation.isPending
-                              }
-                              contextLabel={composerContextLabel}
-                              initialContent=""
-                              shouldAutoExpand={true}
-                            />
-                          )
-                        : undefined
+                      composerMode === "reply" &&
+                      activeAnswer?.id === answer.id ? (
+                        <AnswerComposerInput
+                          mode={composerMode}
+                          isVisible={true}
+                          onSubmit={handleComposerSubmit}
+                          onClose={closeComposer}
+                          isSubmitting={
+                            postAnswerMutation.isPending ||
+                            updateAnswerMutation.isPending
+                          }
+                          contextLabel={composerContextLabel}
+                          initialContent=""
+                          shouldAutoExpand={true}
+                        />
+                      ) : undefined
                     }
                   />
                 ))}
@@ -405,18 +508,20 @@ export default function ThreadDetailScreen() {
                   />
                 )}
 
-                {isComposerVisible && composerMode === "edit" && activeAnswer && (
-                  <AnswerComposerInput
-                    mode={composerMode}
-                    isVisible={true}
-                    onSubmit={handleComposerSubmit}
-                    onClose={closeComposer}
-                    isSubmitting={updateAnswerMutation.isPending}
-                    contextLabel={composerContextLabel}
-                    initialContent={activeAnswer.comment ?? ""}
-                    shouldAutoExpand={true}
-                  />
-                )}
+                {isComposerVisible &&
+                  composerMode === "edit" &&
+                  activeAnswer && (
+                    <AnswerComposerInput
+                      mode={composerMode}
+                      isVisible={true}
+                      onSubmit={handleComposerSubmit}
+                      onClose={closeComposer}
+                      isSubmitting={updateAnswerMutation.isPending}
+                      contextLabel={composerContextLabel}
+                      initialContent={activeAnswer.comment ?? ""}
+                      shouldAutoExpand={true}
+                    />
+                  )}
               </>
             )}
           </ScrollView>
@@ -459,35 +564,86 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 
-  scroll: {
+  toolbar: {
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: 16,
-    paddingTop: 4,
+    paddingTop: 8,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+    gap: 12,
+  },
+
+  toolbarButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  toolbarTextContainer: {
+    flex: 1,
+  },
+
+  toolbarTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+  },
+
+  toolbarSubtitle: {
+    fontSize: 12,
+    fontWeight: "500",
+    marginTop: 2,
+  },
+
+  scroll: {
+    flex: 1,
   },
 
   scrollContent: {
-    paddingBottom: 80,
     flexGrow: 1,
+    paddingTop: 12,
   },
 
   loadingState: {
     paddingVertical: 80,
     alignItems: "center",
     gap: 12,
+    paddingHorizontal: 16,
   },
 
   threadCard: {
-    padding: 14,
+    paddingHorizontal: 20,
+    paddingVertical: 20,
     marginBottom: 18,
     marginTop: 12,
+    borderWidth: 1,
   },
 
   threadMeta: {
-    marginBottom: 10,
+    marginBottom: 6,
   },
 
   threadMetaText: {
     fontSize: 13,
     fontWeight: "500",
+  },
+
+  threadTitleRow: {
+    marginBottom: 12,
+  },
+
+  threadTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+    lineHeight: 26,
+  },
+
+  threadDivider: {
+    height: 1,
+    opacity: 0.4,
+    marginBottom: 14,
   },
 
   categoriesRow: {
@@ -519,12 +675,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 14,
     marginTop: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
   },
 
   emptyAnswers: {
     alignItems: "center",
     paddingVertical: 40,
     gap: 12,
+    paddingHorizontal: 24,
   },
 
   emptyTitle: {

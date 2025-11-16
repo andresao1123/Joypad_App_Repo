@@ -274,7 +274,8 @@ export default function AnswerComposerInput({
 const styles = StyleSheet.create({
   container: {
     paddingHorizontal: 12,
-    paddingVertical: 12,
+    paddingTop: 8,
+    paddingBottom: 12,
   },
 
   contextSection: {

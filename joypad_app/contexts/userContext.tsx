@@ -1,18 +1,19 @@
 // contexts/UserContext.tsx
-import React, { createContext, useState, useEffect, ReactNode } from "react";
-import * as SecureStore from "expo-secure-store";
-import { User } from "@/models/user";
 import { authenticatedFetch } from "@/hooks/joypad_api/client/auth";
+import { User } from "@/models/user";
 import * as Application from "expo-application";
 import * as Device from "expo-device";
+import * as SecureStore from "expo-secure-store";
+import React, { createContext, ReactNode, useEffect, useState } from "react";
+import { Platform } from "react-native";
 
 type UserContextType = {
   user: User | null;
   setUser: (user: User | null) => void;
   loading: boolean;
   logOut: () => Promise<void>;
-  logIn: (user: string, password: string) => Promise<Object>;
-  finish_login: (user_to_log_in: User, save_device: boolean) => Promise<Object>;
+  logIn: (user: string, password: string) => Promise<object>;
+  finish_login: (user_to_log_in: User, save_device: boolean) => Promise<object>;
 };
 
 export const UserContext = createContext<UserContextType>({
@@ -74,30 +75,53 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   const finish_login = async (
     loggedInUser: User,
     save_device: boolean = false
-  ): Promise<Object> => {
+  ): Promise<object> => {
     if (save_device) {
       await saveDevice(loggedInUser);
     }
 
-    await SecureStore.setItemAsync(
-      "userLogged",
-      JSON.stringify(loggedInUser)
-    );
+    await SecureStore.setItemAsync("userLogged", JSON.stringify(loggedInUser));
 
     setUser(loggedInUser);
 
     return Promise.resolve({ success: true, user: loggedInUser });
   };
 
+  const resolveDeviceIdentifier = async (): Promise<string> => {
+    let resolvedDeviceIdentifier = "unknown-id";
+
+    try {
+      if (
+        Platform.OS === "android" &&
+        typeof Application.getAndroidId === "function"
+      ) {
+        const androidIdentifier = Application.getAndroidId();
+
+        if (androidIdentifier) {
+          resolvedDeviceIdentifier = androidIdentifier;
+        }
+      } else if (
+        Platform.OS === "ios" &&
+        typeof Application.getIosIdForVendorAsync === "function"
+      ) {
+        const iosIdentifier = await Application.getIosIdForVendorAsync();
+
+        if (iosIdentifier) {
+          resolvedDeviceIdentifier = iosIdentifier;
+        }
+      }
+    } catch (error) {
+      console.error("Error getting device ID:", error);
+    }
+
+    return resolvedDeviceIdentifier;
+  };
 
   const logIn = async (
     user: string = "",
     password: string = ""
-  ): Promise<Object> => {
-    const deviceId =
-      Application.getAndroidId() ||
-      (await Application.getIosIdForVendorAsync()) ||
-      "unknown-id";
+  ): Promise<object> => {
+    const deviceId = await resolveDeviceIdentifier();
     const deviceName =
       Device.deviceName ?? Device.modelName ?? "Unknown Device";
 

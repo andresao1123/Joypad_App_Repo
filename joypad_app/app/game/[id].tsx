@@ -13,8 +13,9 @@ import { UserContext } from "@/contexts/userContext";
 import useFavorites from "@/hooks/api/useFavorites";
 import {
   useCreateRating,
+  useDeleteRating,
   useEditRating,
-  useGameRatings,
+  useGameRatings
 } from "@/hooks/api/useRatings";
 import { getGameDetails } from "@/hooks/joypad_api/client/games";
 import useColors from "@/hooks/useColors";
@@ -38,7 +39,7 @@ import {
   StyleSheet,
   TextInput,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
 import { showMessage } from "react-native-flash-message";
 
@@ -56,6 +57,7 @@ export default function GameDetailsScreen() {
 
   const [createReviewStars, setCreateReviewStars] = useState(0);
   const [createReviewComment, setCreateReviewComment] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
 
   const { user } = useContext(UserContext);
   const userId = useMemo(
@@ -154,6 +156,9 @@ export default function GameDetailsScreen() {
   const { mutateAsync: createRatingMutation, isPending: creatingRating } =
     useCreateRating(Number.isFinite(gameId) ? gameId : undefined);
 
+  const { mutateAsync: deleteRatingMutation, isPending: deletingRating } =
+    useDeleteRating(Number.isFinite(gameId) ? gameId : undefined);
+
   const startEdit = (r: GameRating) => {
     setEditingId(r.id);
     setEditingStars(r.star_rate ?? 0);
@@ -233,6 +238,48 @@ export default function GameDetailsScreen() {
       });
     }
   };
+
+  const handleDeleteRating = async (ratingId: number) => {
+  if (confirmDeleteId !== ratingId) {
+    setConfirmDeleteId(ratingId);
+
+    showMessage({
+      message: "Tap again to confirm delete",
+      type: "warning",
+      position: "bottom",
+      duration: 3000,
+    });
+
+    setTimeout(() => {
+      setConfirmDeleteId(null);
+    }, 3000);
+
+    return;
+  }
+
+  try {
+    await deleteRatingMutation({
+      ratingId,
+      userId: userId as string,
+    });
+
+    showMessage({
+      message: "Rating deleted",
+      type: "success",
+      position: "bottom",
+    });
+
+    setConfirmDeleteId(null);
+  } catch (e: any) {
+    showMessage({
+      message: "Failed to delete rating",
+      description: e?.message,
+      type: "danger",
+      position: "bottom",
+    });
+  }
+};
+
 
   const memoHtml = useMemo(
     () => gameDetails?.description ?? "",
@@ -621,17 +668,39 @@ export default function GameDetailsScreen() {
                         ) : null}
 
                         {isOwner && (
-                          <TouchableOpacity
+                          <View
                             style={{
+                              flexDirection: "row",
+                              justifyContent: "flex-end",
                               marginTop: 8,
-                              alignSelf: "flex-end",
+                              gap: 20,
                             }}
-                            onPress={() => startEdit(r)}
                           >
-                            <ThemedText style={{ color: colors.primary }}>
-                              Edit rating
-                            </ThemedText>
-                          </TouchableOpacity>
+                            <TouchableOpacity onPress={() => startEdit(r)}>
+                              <ThemedText style={{ color: colors.primary }}>
+                                Edit rating
+                              </ThemedText>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                              onPress={() => handleDeleteRating(r.id)}
+                              disabled={deletingRating}
+                            >
+                              <ThemedText
+                                style={{
+                                  color:
+                                    confirmDeleteId === r.id ? colors.primary : colors.error,
+                                  fontWeight: confirmDeleteId === r.id ? "700" : "500",
+                                }}
+                              >
+                                {confirmDeleteId === r.id
+                                  ? "Tap to confirm"
+                                  : deletingRating
+                                  ? "Deleting..."
+                                  : "Delete"}
+                              </ThemedText>
+                            </TouchableOpacity>
+                          </View>
                         )}
                       </>
                     )}

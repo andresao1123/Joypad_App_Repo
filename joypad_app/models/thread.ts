@@ -1,3 +1,5 @@
+import { Answer } from "./answer";
+import { Category } from "./category";
 import { User } from "./user";
 
 export interface Thread {
@@ -8,4 +10,6 @@ export interface Thread {
   created_at: Date;   
   updated_at: Date;
   user?: User;
+  categories?: Category[];
+  answers?: Answer[];
 }

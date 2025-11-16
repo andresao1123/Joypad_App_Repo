@@ -211,10 +211,6 @@ export default function GameList({
           style={styles.gridImage}
           resizeMode="cover"
         />
-        
-        <View style={styles.favoriteIcon}>
-          <FavoriteHeart game={{ id: item.id, name: item.name }} />
-        </View>
       </ThemedView>
 
       <ThemedText numberOfLines={1} style={styles.gridTitle}>
@@ -897,21 +893,6 @@ const createStyles = (colors: typeof Colors.light | typeof Colors.dark) =>
       color: colors.text,
       fontSize: 12,
       opacity: 0.85,
-    },
-    favoriteIcon: {
-      position: "absolute",
-      top: 6,
-      right: 6,
-      backgroundColor: colors.borderColor,
-      borderRadius: 999,
-      padding: 4,
-      borderWidth: 1,
-      borderColor: "rgba(0,0,0,0.08)",
-      shadowColor: "#000",
-      shadowOpacity: 0.08,
-      shadowRadius: 6,
-      shadowOffset: { width: 0, height: 2 },
-      elevation: 3,
     },
     favoriteIconImmersive: {
       position: "absolute",

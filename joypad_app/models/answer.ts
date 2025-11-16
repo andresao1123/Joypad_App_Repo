@@ -16,4 +16,5 @@ export interface Answer {
   replies?: Answer[] | null;
   thread?: Thread | null;
   user?: User | null;
+  creator?: User | null;
 }

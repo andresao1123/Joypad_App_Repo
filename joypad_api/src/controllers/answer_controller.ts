@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
+import { Sequelize } from "sequelize";
 import { Answer } from "../models/answer";
 import { User } from "../models/user";
-import { Sequelize } from "sequelize";
 
 export const getThreadAnswers = async (req: Request, res: Response) => {
   const threadId = Number(req.query.threadId);

@@ -149,7 +149,7 @@ export default function GameThreadsScreen() {
           ) : null
         }
         ListHeaderComponent={
-          <View style={styles.listHeader}>
+          <View>
             <View style={styles.heroContainer}>
               {gameImage ? (
                 <Image source={{ uri: gameImage }} style={styles.heroImage} />
@@ -183,9 +183,6 @@ export default function GameThreadsScreen() {
               </View>
             </View>
 
-            <ThemedText type="subtitle" style={styles.sectionTitle}>
-              Threads
-            </ThemedText>
           </View>
         }
         contentContainerStyle={[
@@ -237,21 +234,17 @@ const styles = StyleSheet.create({
     paddingTop: 4,
   },
 
-  listHeader: {
-    paddingHorizontal: 16,
-    paddingTop: 4,
-  },
-
   heroContainer: {
-    borderRadius: 12,
+    borderRadius: 0,
     overflow: "hidden",
     marginBottom: 14,
-    minHeight: 140,
+    minHeight: 180,
+    width: "100%",
   },
 
   heroImage: {
     width: "100%",
-    height: 140,
+    height: 220,
   },
 
   heroOverlay: {
@@ -259,8 +252,8 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
   },
 
   heroTitle: {
@@ -270,6 +263,7 @@ const styles = StyleSheet.create({
 
   categoriesSection: {
     marginBottom: 14,
+    paddingHorizontal: 16,
   },
 
   sectionTitle: {
@@ -277,6 +271,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     marginBottom: 10,
   },
+
 
   categoriesWrap: {
     flexDirection: "row",

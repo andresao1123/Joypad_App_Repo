@@ -1,9 +1,12 @@
 import { ThemedText } from "@/components/ThemedText";
 import useColors from "@/hooks/useColors";
 import { Thread } from "@/models/thread";
-import { Ionicons } from "@expo/vector-icons";
 import { memo, useMemo } from "react";
-import { StyleSheet, TouchableOpacity, View } from "react-native";
+import {
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 interface ThreadPreviewCardProps {
   thread: Thread;
@@ -34,7 +37,14 @@ function formatRelativeTime(dateInput?: Date) {
     return `${diffHours}h ago`;
   }
 
-  return `${diffDays}d ago`;
+  if (diffDays < 7) {
+    return `${diffDays}d ago`;
+  }
+
+  return date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+  });
 }
 
 function ThreadPreviewCardComponent({
@@ -43,16 +53,9 @@ function ThreadPreviewCardComponent({
 }: ThreadPreviewCardProps) {
   const colors = useColors();
 
-  const subtitle = useMemo(() => {
-    const firstCategory = thread.categories?.[0]?.name;
-    const timestamp = formatRelativeTime(thread.created_at);
-
-    if (firstCategory) {
-      return `${firstCategory} • ${timestamp}`;
-    }
-
-    return timestamp;
-  }, [thread.categories, thread.created_at]);
+  const timestamp = useMemo(() => {
+    return formatRelativeTime(thread.created_at);
+  }, [thread.created_at]);
 
   const handlePress = () => {
     if (onPress) {
@@ -63,65 +66,92 @@ function ThreadPreviewCardComponent({
   return (
     <TouchableOpacity
       onPress={handlePress}
-      activeOpacity={0.85}
-      style={({ pressed }) => [
-        styles.container,
-        {
-          backgroundColor: colors.background,
-          borderColor: colors.tertiary,
-          transform: [{ scale: pressed ? 0.99 : 1 }],
-        },
-      ]}
+      activeOpacity={0.5}
+      style={styles.container}
     >
-      <View style={styles.headerRow}>
-        <View style={styles.titleColumn}>
-          <ThemedText type="subtitle" style={styles.title}>
-            {thread.title}
-          </ThemedText>
-          <ThemedText style={[styles.subtitle, { color: colors.tertiary }]}>
-            {subtitle}
+      <View style={styles.content}>
+        <View style={styles.metaRow}>
+          {thread.categories && thread.categories.length > 0 && (
+            <ThemedText style={[styles.category, { color: colors.tertiary }]}>
+              {thread.categories[0].name}
+            </ThemedText>
+          )}
+
+          <ThemedText style={[styles.timestamp, { color: colors.tertiary }]}>
+            {timestamp}
           </ThemedText>
         </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.tertiary} />
+
+        <ThemedText
+          type="defaultSemiBold"
+          style={styles.title}
+          numberOfLines={2}
+        >
+          {thread.title}
+        </ThemedText>
+
+        {thread.comment ? (
+          <ThemedText
+            numberOfLines={3}
+            style={[styles.preview, { color: colors.textSecondary }]}
+          >
+            {thread.comment}
+          </ThemedText>
+        ) : null}
       </View>
 
-      {thread.comment ? (
-        <ThemedText numberOfLines={3} style={styles.preview}>
-          {thread.comment}
-        </ThemedText>
-      ) : null}
+      <View
+        style={[
+          styles.divider,
+          { backgroundColor: colors.tertiary },
+        ]}
+      />
     </TouchableOpacity>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    borderRadius: 18,
-    padding: 16,
-    borderWidth: 1,
-    marginBottom: 12,
+    backgroundColor: "transparent",
   },
-  headerRow: {
+
+  content: {
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+  },
+
+  metaRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    gap: 8,
     marginBottom: 8,
   },
-  titleColumn: {
-    flex: 1,
-    paddingRight: 12,
-    gap: 4,
+
+  timestamp: {
+    fontSize: 13,
+    fontWeight: "400",
   },
+
+  category: {
+    fontSize: 12,
+    fontWeight: "400",
+  },
+
   title: {
-    fontSize: 18,
-  },
-  subtitle: {
-    fontSize: 14,
-  },
-  preview: {
     fontSize: 15,
+    fontWeight: "600",
+    lineHeight: 18,
+    marginBottom: 6,
+  },
+
+  preview: {
+    fontSize: 14,
     lineHeight: 20,
-    opacity: 0.85,
+  },
+
+  divider: {
+    height: 1,
+    opacity: 0.1,
   },
 });
 

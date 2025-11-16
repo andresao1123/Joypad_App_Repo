@@ -1,14 +1,13 @@
 import BottomSheet from "@/components/ui/BottomSheet";
 import Button from "@/components/ui/Button";
 import TextField from "@/components/ui/TextField";
+import CategoryAutocomplete from "@/components/threads/CategoryAutocomplete";
 import { Validators } from "@/constants/Validators";
 import useColors from "@/hooks/useColors";
 import { Category } from "@/models/category";
 import { useForm } from "@tanstack/react-form";
-import { ReactNode, useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
-  FlatList,
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -103,19 +102,6 @@ export default function ThreadComposerSheet({
     setCategoryError(null);
   }, [visible, categories, defaultCategoryId, form]);
 
-  const filteredCategories = useMemo(() => {
-    if (!categoryQueryValue) {
-      return categories.slice(0, 10);
-    }
-
-    const lowerQuery = categoryQueryValue.toLowerCase();
-
-    return categories
-      .filter((category) => {
-        return category.name.toLowerCase().includes(lowerQuery);
-      })
-      .slice(0, 10);
-  }, [categories, categoryQueryValue]);
 
   const handleCategorySelect = (category: Category) => {
     form.setFieldValue("categoryQuery", category.name);
@@ -133,49 +119,6 @@ export default function ThreadComposerSheet({
     }
   };
 
-  let categoryHelper: ReactNode = null;
-
-  if (filteredCategories.length > 0) {
-    categoryHelper = (
-      <FlatList
-        data={filteredCategories}
-        keyExtractor={(category) => category.id.toString()}
-        keyboardShouldPersistTaps="handled"
-        style={[
-          styles.suggestionsList,
-          {
-            borderColor: colors.tertiary,
-            backgroundColor: colors.background,
-          },
-        ]}
-        renderItem={({ item }) => (
-          <Pressable
-            onPress={() => handleCategorySelect(item)}
-            style={({ pressed }) => [
-              styles.suggestionRow,
-              {
-                backgroundColor: pressed ? colors.secondary : colors.background,
-                borderColor:
-                  selectedCategoryId === item.id
-                    ? colors.primary
-                    : colors.tertiary,
-              },
-            ]}
-          >
-            <Text style={[styles.suggestionText, { color: colors.text }]}>
-              {item.name}
-            </Text>
-          </Pressable>
-        )}
-      />
-    );
-  } else if (categoryQueryValue.length > 0) {
-    categoryHelper = (
-      <Text style={[styles.noResultsText, { color: colors.tertiary }]}>
-        {`Category will be created: ${categoryQueryValue}`}
-      </Text>
-    );
-  }
 
   return (
     <BottomSheet visible={visible} onClose={onClose} maxHeightPercent={0.85}>
@@ -205,19 +148,16 @@ export default function ThreadComposerSheet({
 
       <form.Field name="categoryQuery">
         {(field) => (
-          <View style={styles.fieldSpacing}>
-            <TextField
-              value={field.state.value}
-              onChangeText={handleCategoryInputChange}
-              placeholder="Search or create category"
-              label="Category"
-              errorText={categoryError || field.state.meta.errors[0]}
-              autoCapitalize="words"
-              returnKeyType="done"
-            />
-
-            {categoryHelper}
-          </View>
+          <CategoryAutocomplete
+            categories={categories}
+            selectedCategoryId={selectedCategoryId}
+            queryValue={field.state.value}
+            onQueryChange={handleCategoryInputChange}
+            onCategorySelect={handleCategorySelect}
+            label="Category"
+            placeholder="Search or create category"
+            errorText={categoryError || field.state.meta.errors[0]}
+          />
         )}
       </form.Field>
 
@@ -257,36 +197,20 @@ const styles = StyleSheet.create({
     gap: 6,
     marginBottom: 16,
   },
+
   sheetTitle: {
     fontSize: 20,
     fontWeight: "700",
   },
+
   sheetSubtitle: {
     fontSize: 14,
   },
+
   fieldSpacing: {
     marginBottom: 16,
   },
-  suggestionsList: {
-    maxHeight: 160,
-    marginTop: 8,
-    borderWidth: 1,
-    borderRadius: 12,
-  },
-  suggestionRow: {
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  suggestionText: {
-    fontSize: 15,
-    fontWeight: "500",
-  },
-  noResultsText: {
-    marginTop: 8,
-    fontSize: 13,
-    fontStyle: "italic",
-  },
+
   submitButton: {
     marginTop: 12,
   },

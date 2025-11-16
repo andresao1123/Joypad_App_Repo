@@ -1,12 +1,10 @@
 import SafeScreen from "@/components/SafeScreen";
 import GameList from "@/components/home/GameList";
-import { ThemedText } from "@/components/ThemedText";
 import useInfiniteGamesApi from "@/hooks/api/useGames";
 import useColors from "@/hooks/useColors";
 import { Game } from "@/models/Game";
 import { router } from "expo-router";
 import { useMemo } from "react";
-import { Pressable, View } from "react-native";
 
 export default function ThreadsLandingScreen() {
   const colors = useColors();
@@ -17,8 +15,6 @@ export default function ThreadsLandingScreen() {
     isFetchingNextPage,
     fetchNextPage,
     hasNextPage,
-    refetch,
-    isRefetching,
   } = useInfiniteGamesApi("-added");
 
   const games: Game[] = useMemo(() => {
@@ -50,58 +46,14 @@ export default function ThreadsLandingScreen() {
 
   return (
     <SafeScreen>
-      <View
-        style={{
-          paddingHorizontal: 20,
-          paddingTop: 8,
-          paddingBottom: 16,
-          gap: 4,
-        }}
-      >
-        <ThemedText
-          type="title"
-          style={{
-            fontSize: 28,
-          }}
-        >
-          Threads
-        </ThemedText>
-        <ThemedText
-          style={{
-            color: colors.tertiary,
-          }}
-        >
-          Choose a game to explore community discussions.
-        </ThemedText>
-      </View>
-
       <GameList
         games={games}
-        isLoading={isLoading || isRefetching}
+        isLoading={isLoading}
         viewMode="grid"
         onGamePress={handleGamePress}
         onEndReached={handleLoadMore}
         isFetchingMore={isFetchingNextPage}
       />
-
-      {!isLoading && games.length === 0 ? (
-        <Pressable
-          onPress={() => refetch()}
-          style={{
-            marginTop: 12,
-            alignSelf: "center",
-            paddingHorizontal: 16,
-            paddingVertical: 10,
-            borderRadius: 12,
-            borderWidth: 1,
-            borderColor: colors.tertiary,
-          }}
-          accessibilityRole="button"
-          accessibilityLabel="Retry loading games"
-        >
-          <ThemedText>Tap to retry</ThemedText>
-        </Pressable>
-      ) : null}
     </SafeScreen>
   );
 }

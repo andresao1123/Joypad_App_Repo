@@ -20,6 +20,8 @@ interface AnswerItemProps {
   onDelete: (answer: Answer) => void;
   onVote: (answer: Answer, direction: VoteDirection) => void;
   currentUserId?: string;
+  isReplyingTo?: boolean;
+  replyInputComponent?: React.ReactNode;
 }
 
 function formatDisplayName(answer: Answer) {
@@ -46,6 +48,8 @@ function AnswerItemComponent({
   onDelete,
   onVote,
   currentUserId,
+  isReplyingTo,
+  replyInputComponent,
 }: AnswerItemProps) {
   const colors = useColors();
   const isOwner = currentUserId === answer.creator_id;
@@ -94,84 +98,126 @@ function AnswerItemComponent({
     onVote(answer, direction);
   };
 
+  const handleMenuPress = () => {
+    const options = ["Cancel"];
+    const destructiveButtonIndex = undefined;
+    let editIndex = undefined;
+    let deleteIndex = undefined;
+
+    if (isOwner) {
+      editIndex = options.length;
+      options.push("Edit");
+      deleteIndex = options.length;
+      options.push("Delete");
+    }
+
+    Alert.alert("Options", undefined, [
+      ...options.map((option, index) => ({
+        text: option,
+        onPress: () => {
+          if (index === editIndex) {
+            handleEdit();
+          } else if (index === deleteIndex) {
+            handleDelete();
+          }
+        },
+        style: index === deleteIndex ? ("destructive" as const) : ("default" as const),
+      })),
+    ]);
+  };
+
   return (
     <View style={[styles.container, { marginLeft: level * 16 }]}>
-      <View style={styles.row}>
-        <View
-          style={[
-            styles.avatar,
-            {
-              backgroundColor: colors.secondary,
-              borderColor: colors.tertiary,
-            },
-          ]}
-        >
-          <ThemedText type="defaultSemiBold">{initials}</ThemedText>
-        </View>
-
-        <View style={styles.meta}>
-          <ThemedText type="defaultSemiBold">{displayName}</ThemedText>
-          <ThemedText style={[styles.metaSubtitle, { color: colors.tertiary }]}>
-            {timestamp}
-          </ThemedText>
-        </View>
-      </View>
-
-      <ThemedText style={styles.comment}>{answer.comment ?? ""}</ThemedText>
-
-      <View style={styles.actionsRow}>
-        <View style={styles.voteRow}>
-          <Pressable
-            onPress={() => handleVote("up")}
-            style={({ pressed }) => [
-              styles.voteButton,
+      <View style={styles.content}>
+        <View style={styles.topRow}>
+          <View
+            style={[
+              styles.avatar,
               {
+                backgroundColor: colors.secondary,
                 borderColor: colors.tertiary,
-                backgroundColor: pressed ? colors.secondary : "transparent",
               },
             ]}
+          >
+            <ThemedText style={styles.avatarText}>{initials}</ThemedText>
+          </View>
+
+          <View style={styles.headerInfo}>
+            <View style={styles.nameRow}>
+              <ThemedText
+                type="defaultSemiBold"
+                style={styles.username}
+              >
+                {displayName}
+              </ThemedText>
+              <ThemedText style={[styles.timestamp, { color: colors.tertiary }]}>
+                {timestamp}
+              </ThemedText>
+            </View>
+          </View>
+
+          {isOwner && (
+            <Pressable onPress={handleMenuPress} style={styles.menuButton}>
+              <Ionicons name="ellipsis-horizontal" size={18} color={colors.tertiary} />
+            </Pressable>
+          )}
+        </View>
+
+        <ThemedText style={styles.comment}>{answer.comment ?? ""}</ThemedText>
+
+        <View
+          style={[
+            styles.actionsRow,
+            { borderTopColor: colors.tertiary },
+          ]}
+        >
+          <Pressable
+            onPress={() => handleVote("up")}
+            style={styles.action}
             accessibilityRole="button"
             accessibilityLabel="Upvote answer"
           >
-            <Ionicons name="arrow-up" size={16} color={colors.text} />
-            <ThemedText style={styles.voteText}>{answer.up_votes}</ThemedText>
+            <Ionicons name="arrow-up" size={16} color={colors.tertiary} />
+            <ThemedText style={[styles.actionText, { color: colors.tertiary }]}>
+              {answer.up_votes}
+            </ThemedText>
           </Pressable>
 
           <Pressable
             onPress={() => handleVote("down")}
-            style={({ pressed }) => [
-              styles.voteButton,
-              {
-                borderColor: colors.tertiary,
-                backgroundColor: pressed ? colors.secondary : "transparent",
-              },
-            ]}
+            style={styles.action}
             accessibilityRole="button"
             accessibilityLabel="Downvote answer"
           >
-            <Ionicons name="arrow-down" size={16} color={colors.text} />
-            <ThemedText style={styles.voteText}>{answer.down_votes}</ThemedText>
+            <Ionicons name="arrow-down" size={16} color={colors.tertiary} />
+            <ThemedText style={[styles.actionText, { color: colors.tertiary }]}>
+              {answer.down_votes}
+            </ThemedText>
           </Pressable>
-        </View>
 
-        <View style={styles.inlineActions}>
           {canReply ? (
-            <Pressable onPress={handleReply} style={styles.inlineAction}>
-              <ThemedText style={{ color: colors.primary }}>Reply</ThemedText>
+            <Pressable onPress={handleReply} style={styles.action}>
+              <Ionicons name="chatbubble-outline" size={16} color={colors.tertiary} />
+              <ThemedText style={[styles.actionText, { color: colors.tertiary }]}>
+                Reply
+              </ThemedText>
             </Pressable>
-          ) : null}
-          {isOwner ? (
-            <>
-              <Pressable onPress={handleEdit} style={styles.inlineAction}>
-                <ThemedText style={{ color: colors.primary }}>Edit</ThemedText>
-              </Pressable>
-              <Pressable onPress={handleDelete} style={styles.inlineAction}>
-                <ThemedText style={{ color: colors.error }}>Delete</ThemedText>
-              </Pressable>
-            </>
           ) : null}
         </View>
       </View>
+
+      {isReplyingTo && replyInputComponent && (
+        <View style={styles.replyInputSection}>
+          {replyInputComponent}
+        </View>
+      )}
+
+      <View
+        style={[
+          styles.divider,
+          { backgroundColor: colors.tertiary },
+        ]}
+      />
 
       {answer.replies && answer.replies.length > 0
         ? answer.replies.map((reply) => (
@@ -193,68 +239,96 @@ function AnswerItemComponent({
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 16,
-    paddingBottom: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    backgroundColor: "transparent",
   },
-  row: {
+
+  content: {
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+  },
+
+  topRow: {
     flexDirection: "row",
-    alignItems: "center",
     gap: 12,
-    marginBottom: 8,
+    marginBottom: 12,
   },
+
   avatar: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    alignItems: "center",
     justifyContent: "center",
+    alignItems: "center",
+    marginTop: 2,
     borderWidth: 1,
   },
-  meta: {
+
+  avatarText: {
+    fontSize: 12,
+    fontWeight: "600",
+  },
+
+  headerInfo: {
     flex: 1,
   },
-  metaSubtitle: {
-    fontSize: 13,
-  },
-  comment: {
-    fontSize: 15,
-    lineHeight: 20,
-    marginBottom: 8,
-  },
-  actionsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 8,
-  },
-  voteRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  voteButton: {
+
+  nameRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 16,
-    borderWidth: 1,
   },
-  voteText: {
+
+  username: {
     fontSize: 14,
     fontWeight: "600",
   },
-  inlineActions: {
-    flexDirection: "row",
-    gap: 12,
+
+  timestamp: {
+    fontSize: 12,
+    fontWeight: "400",
   },
-  inlineAction: {
-    paddingHorizontal: 4,
-    paddingVertical: 2,
+
+  comment: {
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: 10,
+  },
+
+  actionsRow: {
+    flexDirection: "row",
+    gap: 16,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: "transparent",
+    flexWrap: "wrap",
+  },
+
+  action: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+
+  actionText: {
+    fontSize: 12,
+    fontWeight: "500",
+  },
+
+  divider: {
+    height: 1,
+    opacity: 0.1,
+  },
+
+  replyInputSection: {
+    paddingHorizontal: 12,
+    paddingBottom: 12,
+  },
+
+  menuButton: {
+    padding: 4,
   },
 });
 
 export const AnswerItem = memo(AnswerItemComponent);
+
 

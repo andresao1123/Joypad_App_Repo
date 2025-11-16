@@ -1,6 +1,5 @@
 import SafeScreen from "@/components/SafeScreen";
 import { ThemedText } from "@/components/ThemedText";
-import Button from "@/components/ui/Button";
 import Chip from "@/components/ui/Chip";
 import ThreadComposerSheet, {
   ThreadComposerPayload,
@@ -15,6 +14,7 @@ import {
 import useColors from "@/hooks/useColors";
 import { UserContext } from "@/contexts/userContext";
 import { Thread } from "@/models/thread";
+import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useContext, useEffect, useMemo, useState } from "react";
 import {
@@ -24,6 +24,7 @@ import {
   View,
   FlatList,
   ListRenderItemInfo,
+  Pressable,
 } from "react-native";
 
 interface GameThreadParams {
@@ -132,85 +133,90 @@ export default function GameThreadsScreen() {
   const isRefreshing = isRefetchingThreads || createThreadMutation.isPending;
 
   return (
-    <SafeScreen>
-      <View style={styles.container}>
-        <View style={styles.heroContainer}>
-          {gameImage ? (
-            <Image source={{ uri: gameImage }} style={styles.heroImage} />
-          ) : null}
-          <View
-            style={[
-              styles.heroOverlay,
-              { backgroundColor: colors.background },
-            ]}
-          >
-            <ThemedText type="title" style={styles.heroTitle}>
-              {gameName || "Selected game"}
-            </ThemedText>
-            <ThemedText style={[styles.heroSubtitle, { color: colors.tertiary }]}>
-              Choose a category to browse community discussions.
-            </ThemedText>
-          </View>
-        </View>
-
-        <View style={styles.categoriesSection}>
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
-            Categories
-          </ThemedText>
-          <View style={styles.categoriesWrap}>
-            {isLoadingCategories && categories.length === 0 ? (
-              <ThemedText>Loading categories...</ThemedText>
-            ) : categories.length === 0 ? (
-              <ThemedText style={{ color: colors.tertiary }}>
-                No categories yet. Create one by starting a thread.
+    <SafeScreen style={{ flex: 1 }} edges={["left", "right", "bottom"]}>
+      <FlatList
+        data={threads}
+        keyExtractor={(thread) => thread.id.toString()}
+        renderItem={renderThread}
+        ListEmptyComponent={
+          !isLoadingThreads ? (
+            <View style={styles.emptyState}>
+              <ThemedText style={styles.emptyTitle}>No threads here yet</ThemedText>
+              <ThemedText style={[styles.emptySubtitle, { color: colors.tertiary }]}>
+                Be the first to start a conversation in this category.
               </ThemedText>
-            ) : (
-              categoryChips
-            )}
-          </View>
-        </View>
-
-        <FlatList
-          data={threads}
-          keyExtractor={(thread) => thread.id.toString()}
-          renderItem={renderThread}
-          ListEmptyComponent={
-            !isLoadingThreads ? (
-              <View style={styles.emptyState}>
-                <ThemedText style={styles.emptyTitle}>No threads here yet</ThemedText>
-                <ThemedText style={[styles.emptySubtitle, { color: colors.tertiary }]}>
-                  Be the first to start a conversation in this category.
+            </View>
+          ) : null
+        }
+        ListHeaderComponent={
+          <View style={styles.listHeader}>
+            <View style={styles.heroContainer}>
+              {gameImage ? (
+                <Image source={{ uri: gameImage }} style={styles.heroImage} />
+              ) : null}
+              <View
+                style={[
+                  styles.heroOverlay,
+                  { backgroundColor: colors.background },
+                ]}
+              >
+                <ThemedText type="title" style={styles.heroTitle}>
+                  {gameName || "Selected game"}
                 </ThemedText>
               </View>
-            ) : null
-          }
-          ListHeaderComponent={
+            </View>
+
+            <View style={styles.categoriesSection}>
+              <ThemedText type="subtitle" style={styles.sectionTitle}>
+                Categories
+              </ThemedText>
+              <View style={styles.categoriesWrap}>
+                {isLoadingCategories && categories.length === 0 ? (
+                  <ThemedText>Loading categories...</ThemedText>
+                ) : categories.length === 0 ? (
+                  <ThemedText style={{ color: colors.tertiary }}>
+                    No categories yet. Create one by starting a thread.
+                  </ThemedText>
+                ) : (
+                  categoryChips
+                )}
+              </View>
+            </View>
+
             <ThemedText type="subtitle" style={styles.sectionTitle}>
               Threads
             </ThemedText>
-          }
-          contentContainerStyle={[
-            styles.listContent,
-            { paddingBottom: 160 },
-          ]}
-          refreshControl={
-            <RefreshControl
-              refreshing={isRefreshing}
-              onRefresh={handleRefresh}
-              tintColor={colors.primary}
-            />
-          }
-          showsVerticalScrollIndicator={false}
-        />
-
-        <View style={styles.composerBar}>
-          <Button
-            title="New thread"
-            onPress={() => setIsComposerVisible(true)}
-            accessibilityLabel="Create new thread"
+          </View>
+        }
+        contentContainerStyle={[
+          styles.listContent,
+          { paddingBottom: 100 },
+        ]}
+        ItemSeparatorComponent={null}
+        scrollIndicatorInsets={{ right: 1 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={handleRefresh}
+            tintColor={colors.primary}
           />
-        </View>
-      </View>
+        }
+        showsVerticalScrollIndicator={false}
+      />
+
+      <Pressable
+        onPress={() => setIsComposerVisible(true)}
+        style={[
+          styles.floatingButton,
+          {
+            backgroundColor: colors.primary,
+          },
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel="Create new thread"
+      >
+        <Ionicons name="add" size={28} color={colors.onPrimary} />
+      </Pressable>
 
       <ThreadComposerSheet
         visible={isComposerVisible}
@@ -227,67 +233,99 @@ export default function GameThreadsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
+    paddingTop: 4,
   },
+
+  listHeader: {
+    paddingHorizontal: 16,
+    paddingTop: 4,
+  },
+
   heroContainer: {
-    borderRadius: 24,
+    borderRadius: 12,
     overflow: "hidden",
-    marginBottom: 20,
-    minHeight: 160,
+    marginBottom: 14,
+    minHeight: 140,
   },
+
   heroImage: {
     width: "100%",
-    height: 160,
+    height: 140,
   },
+
   heroOverlay: {
     position: "absolute",
     left: 0,
     right: 0,
     bottom: 0,
-    padding: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
+
   heroTitle: {
-    fontSize: 24,
+    fontSize: 20,
+    fontWeight: "700",
   },
-  heroSubtitle: {
-    fontSize: 14,
-    marginTop: 4,
-  },
+
   categoriesSection: {
-    marginBottom: 12,
+    marginBottom: 14,
   },
+
   sectionTitle: {
-    marginBottom: 12,
+    fontSize: 16,
+    fontWeight: "600",
+    marginBottom: 10,
   },
+
   categoriesWrap: {
     flexDirection: "row",
     flexWrap: "wrap",
+    gap: 8,
   },
+
   categoryChip: {
-    marginRight: 8,
-    marginBottom: 8,
+    marginRight: 0,
+    marginBottom: 0,
   },
+
   listContent: {
     flexGrow: 1,
   },
+
   emptyState: {
     alignItems: "center",
     paddingVertical: 60,
     gap: 8,
   },
+
   emptyTitle: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: "600",
   },
+
   emptySubtitle: {
     textAlign: "center",
+    fontSize: 14,
   },
-  composerBar: {
+
+  floatingButton: {
     position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 20,
-    paddingHorizontal: 20,
+    bottom: 90,
+    right: 16,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    justifyContent: "center",
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 3,
+    elevation: 5,
   },
 });
 

@@ -94,9 +94,10 @@ export async function deleteGameRating( params: {
 
     const payload = {
         userId: params.userId,
-        rating: params.ratingId,
+        ratingId: params.ratingId,
     }
 
+    console.log("payload is: ", payload);
     const res = await authenticatedFetch(deleteUrl, {
         method: "DELETE",
         returnRaw: true,

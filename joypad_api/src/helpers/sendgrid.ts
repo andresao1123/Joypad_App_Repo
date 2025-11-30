@@ -15,6 +15,7 @@ export async function sendVerificationEmail(
         verificationUrl,
       },
     };
+    
 
     await sgMail.send(msg);
     console.log("Verification email sent to", to);
@@ -35,7 +36,7 @@ export async function sendRecoverPasswordEmail(
     const msg = {
       to,
       from: "Joypad <andresaoperez@hotmail.com>",
-      templateId: "d-43966f1085024f378cd81dba5f83ddc0 ",
+      templateId: "d-43966f1085024f378cd81dba5f83ddc0",
       dynamic_template_data: {
         username: username,
         first_number: code.charAt(0),

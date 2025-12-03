@@ -61,14 +61,23 @@ export const createOtp = async (req: Request, res: Response) => {
   }
 
   try {
+    console.log("[2FA] createOtp requested", { userId: user_id });
+
     const userSettings = await Settings.findOne({ where: { user_id } });
     if (!userSettings) {
+      console.log("[2FA] createOtp missing settings", { userId: user_id });
+
       return res
         .status(404)
         .json({ success: false, message: "User settings not found" });
     }
 
     const userFactor = await createTotpFactor(user_id);
+
+    console.log("[2FA] TOTP factor created", {
+      userId: user_id,
+      factorSid: (userFactor as any).sid,
+    });
 
     await userSettings.update({
       factor_sid: (userFactor as any).sid,
@@ -85,6 +94,12 @@ export const createOtp = async (req: Request, res: Response) => {
         .status(404)
         .json({ success: false, message: "User not found" });
     }
+
+    console.log("[2FA] createOtp completed", {
+      userId: user_id,
+      factorSid: (userFactor as any).sid,
+    });
+
     return res.status(200).json({
       success: true,
       user: user,

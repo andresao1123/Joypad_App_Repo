@@ -31,7 +31,7 @@ function runProcess(
 
 const expo = runProcess(
   "npx",
-  ["expo", "start", "--localhost"],
+  ["expo", "start", "--lan"],
   "./joypad_app",
   "APP",
   chalk.cyan,

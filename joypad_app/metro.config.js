@@ -3,7 +3,8 @@ const { getDefaultConfig } = require("expo/metro-config");
 
 module.exports = (async () => {
   const config = await getDefaultConfig(__dirname);
-  const { transformer, resolver } = config;
+  const { transformer, resolver, server } = config;
+  const serverConfig = server || {};
 
   return {
     ...config,
@@ -15,6 +16,10 @@ module.exports = (async () => {
       ...resolver,
       assetExts: resolver.assetExts.filter((ext) => ext !== "svg"),
       sourceExts: [...resolver.sourceExts, "svg"],
+    },
+    server: {
+      ...serverConfig,
+      host: "0.0.0.0",
     },
   };
 })();

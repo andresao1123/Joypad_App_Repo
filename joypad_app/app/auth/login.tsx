@@ -6,8 +6,8 @@ import TextField from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { Validators } from "@/constants/Validators";
 import { UserContext } from "@/contexts/userContext";
-import { User } from "@/models/user";
 import useColors from "@/hooks/useColors";
+import { User } from "@/models/user";
 import { Ionicons } from "@expo/vector-icons";
 import { useForm } from "@tanstack/react-form";
 import { Image } from "expo-image";
@@ -34,7 +34,9 @@ const LoginScreen = () => {
   const { logIn, finish_login } = useContext(UserContext);
 
   const [isTwoFaSheetVisible, setIsTwoFaSheetVisible] = useState(false);
-  const [pendingTwoFaFactorSid, setPendingTwoFaFactorSid] = useState<string | null>(null);
+  const [pendingTwoFaFactorSid, setPendingTwoFaFactorSid] = useState<
+    string | null
+  >(null);
   const [pendingTwoFaUser, setPendingTwoFaUser] = useState<User | null>(null);
 
   const form = useForm({
@@ -43,28 +45,61 @@ const LoginScreen = () => {
       password: "",
     },
     onSubmit: async ({ value }) => {
-      const response = (await logIn(value.email, value.password)) as any;
+      console.log("[2FA] Login form submitted", {
+        email: value.email,
+      });
 
-      if (!response.success) {
-        show(
-          response.error?.message ?? "Invalid credentials. Please try again.",
-          "error"
-        );
-        return;
+      try {
+        const response = (await logIn(value.email, value.password)) as any;
+
+        console.log("[2FA] Login response received", {
+          success: response?.success,
+          hasOtpRedirect: !!response?.otp_redirect,
+          hasUser: !!response?.user,
+          userId: response?.user?.id,
+          otpOn: response?.user?.settings?.otp_on,
+          factorSid: response?.user?.settings?.factor_sid,
+        });
+
+        if (!response.success) {
+          console.log("[2FA] Login failed", {
+            error: response?.error?.message,
+          });
+          show(
+            response.error?.message ?? "Invalid credentials. Please try again.",
+            "error"
+          );
+          return;
+        }
+
+        Keyboard.dismiss();
+
+        const loggedUser: User | null = response.user ?? null;
+
+        if (response.otp_redirect && loggedUser) {
+          console.log("[2FA] 2FA required for login", {
+            userId: loggedUser.id,
+            factorSid: loggedUser.settings?.factor_sid,
+          });
+          setPendingTwoFaUser(loggedUser);
+          setPendingTwoFaFactorSid(loggedUser.settings?.factor_sid ?? null);
+          setIsTwoFaSheetVisible(true);
+          return;
+        }
+
+        console.log("[2FA] No 2FA required, proceeding with navigation", {
+          userId: loggedUser?.id,
+          hasOtpRedirect: !!response.otp_redirect,
+        });
+
+        handlePostLoginNavigation(loggedUser);
+      } catch (error: any) {
+        console.log("[2FA] Login error caught", {
+          error: error?.message,
+          stack: error?.stack,
+        });
+        show("An error occurred during login. Please try again.", "error");
       }
-
-      Keyboard.dismiss();
-
-      const loggedUser: User | null = response.user ?? null;
-
-      if (response.otp_redirect && loggedUser) {
-        setPendingTwoFaUser(loggedUser);
-        setPendingTwoFaFactorSid(loggedUser.settings?.factor_sid ?? null);
-        setIsTwoFaSheetVisible(true);
-        return;
-      }
-
-      handlePostLoginNavigation(loggedUser);
     },
   });
 
@@ -94,6 +129,7 @@ const LoginScreen = () => {
   );
 
   const handleTwoFaSheetClose = useCallback(() => {
+    console.log("[2FA] 2FA sheet closed");
     setIsTwoFaSheetVisible(false);
     setPendingTwoFaFactorSid(null);
     setPendingTwoFaUser(null);
@@ -101,18 +137,38 @@ const LoginScreen = () => {
 
   const handleTwoFaVerification = useCallback(async () => {
     if (!pendingTwoFaUser) {
+      console.log("[2FA] Verification failed: missing pending user");
       show("Something went wrong. Please sign in again.", "error");
       handleTwoFaSheetClose();
       return;
     }
 
+    console.log(
+      "[2FA] Starting finish_login after successful 2FA verification",
+      {
+        userId: pendingTwoFaUser.id,
+      }
+    );
+
     await finish_login(pendingTwoFaUser, false);
 
     const userToNavigate = pendingTwoFaUser;
 
+    console.log("[2FA] 2FA verification completed, navigating user", {
+      userId: userToNavigate.id,
+      verified: userToNavigate.verified,
+      profileCompleted: userToNavigate.profile_completed,
+    });
+
     handleTwoFaSheetClose();
     handlePostLoginNavigation(userToNavigate);
-  }, [finish_login, handlePostLoginNavigation, handleTwoFaSheetClose, pendingTwoFaUser, show]);
+  }, [
+    finish_login,
+    handlePostLoginNavigation,
+    handleTwoFaSheetClose,
+    pendingTwoFaUser,
+    show,
+  ]);
 
   const handleForgot = () => {
     router.push("/auth/forgot-password");
@@ -137,7 +193,9 @@ const LoginScreen = () => {
           />
         </View>
 
-        <Text style={[styles.title, { color: colors.text }]}>Welcome back!</Text>
+        <Text style={[styles.title, { color: colors.text }]}>
+          Welcome back!
+        </Text>
         <Text style={[styles.muted, { color: colors.tertiary }]}>
           Please enter your email and password to continue.
         </Text>
@@ -213,7 +271,14 @@ const LoginScreen = () => {
               {([canSubmit, submitting]) => (
                 <Button
                   title={submitting ? "Signing in..." : "Sign in"}
-                  onPress={() => form.handleSubmit().catch(() => {})}
+                  onPress={() => {
+                    console.log("[2FA] Sign in button pressed");
+                    form.handleSubmit().catch((error) => {
+                      console.log("[2FA] Form submit error", {
+                        error: error?.message,
+                      });
+                    });
+                  }}
                   disabled={!canSubmit}
                   loading={submitting}
                   size="lg"

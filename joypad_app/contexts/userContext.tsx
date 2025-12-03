@@ -21,8 +21,8 @@ export const UserContext = createContext<UserContextType>({
   setUser: () => {},
   loading: true,
   logOut: async () => Promise.resolve(),
-  logIn: async () => Promise.resolve(false),
-  finish_login: async () => Promise.resolve(false),
+  logIn: async () => Promise.resolve({ success: false }),
+  finish_login: async () => Promise.resolve({ success: false }),
 });
 
 export const UserProvider = ({ children }: { children: ReactNode }) => {
@@ -60,22 +60,24 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
 
     const fullDeviceBuilt = `${fullName} (${deviceId})`;
     user_to_log_in!.settings!.saved_devices = fullDeviceBuilt;
-    const updated_settings_response = await authenticatedFetch(
-      "/settings/update-settings",
-      {
-        method: "PUT",
-        body: {
-          user_id: user_to_log_in?.id,
-          user_settings: user_to_log_in?.settings,
-        },
-      }
-    );
+    await authenticatedFetch("/settings/update-settings", {
+      method: "PUT",
+      body: {
+        user_id: user_to_log_in?.id,
+        user_settings: user_to_log_in?.settings,
+      },
+    });
   };
 
   const finish_login = async (
     loggedInUser: User,
     save_device: boolean = false
   ): Promise<object> => {
+    console.log("[2FA] finish_login called", {
+      userId: loggedInUser.id,
+      saveDevice: save_device,
+    });
+
     if (save_device) {
       await saveDevice(loggedInUser);
     }
@@ -83,6 +85,10 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     await SecureStore.setItemAsync("userLogged", JSON.stringify(loggedInUser));
 
     setUser(loggedInUser);
+
+    console.log("[2FA] finish_login completed", {
+      userId: loggedInUser.id,
+    });
 
     return Promise.resolve({ success: true, user: loggedInUser });
   };
@@ -121,43 +127,104 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     user: string = "",
     password: string = ""
   ): Promise<object> => {
-    const deviceId = await resolveDeviceIdentifier();
-    const deviceName =
-      Device.deviceName ?? Device.modelName ?? "Unknown Device";
-
-    const fullName = `${Device.brand ?? ""} ${deviceName}`.trim();
-
-    const fullDeviceBuilt = `${fullName} (${deviceId})`;
-
-    const loggedInUser = await authenticatedFetch("/auth/login", {
-      method: "POST",
-      body: { email: user, password: password },
+    console.log("[2FA] logIn function called", {
+      email: user,
     });
-    if (loggedInUser.success) {
-      await SecureStore.setItemAsync(
-        "userLogged",
-        JSON.stringify(loggedInUser.user)
-      );
-      if (loggedInUser.profile?.birthday) {
-        loggedInUser.profile.birthday = new Date(loggedInUser.profile.birthday);
-      }
-      if (loggedInUser.user.settings!.otp_on) {
-        if (
-          !loggedInUser.user.settings!.saved_devices.contains(fullDeviceBuilt)
-        ) {
-          return Promise.resolve({
-            success: true,
-            otp_redirect: true,
-            user: loggedInUser.user,
+
+    try {
+      const deviceId = await resolveDeviceIdentifier();
+      const deviceName =
+        Device.deviceName ?? Device.modelName ?? "Unknown Device";
+
+      const fullName = `${Device.brand ?? ""} ${deviceName}`.trim();
+
+      const fullDeviceBuilt = `${fullName} (${deviceId})`;
+
+      console.log("[2FA] Device identifier resolved", {
+        deviceId,
+        deviceName,
+        fullDeviceBuilt,
+      });
+
+      const loggedInUser = await authenticatedFetch("/auth/login", {
+        method: "POST",
+        body: { email: user, password: password },
+      });
+
+      console.log("[2FA] API login response", {
+        success: loggedInUser?.success,
+        hasUser: !!loggedInUser?.user,
+        userId: loggedInUser?.user?.id,
+        otpOn: loggedInUser?.user?.settings?.otp_on,
+        factorSid: loggedInUser?.user?.settings?.factor_sid,
+        savedDevices: loggedInUser?.user?.settings?.saved_devices,
+      });
+
+      if (loggedInUser.success) {
+        await SecureStore.setItemAsync(
+          "userLogged",
+          JSON.stringify(loggedInUser.user)
+        );
+        if (loggedInUser.profile?.birthday) {
+          loggedInUser.profile.birthday = new Date(
+            loggedInUser.profile.birthday
+          );
+        }
+
+        if (loggedInUser.user.settings?.otp_on) {
+          const savedDevices = loggedInUser.user.settings.saved_devices || "";
+          const deviceNotSaved = !savedDevices.includes(fullDeviceBuilt);
+
+          console.log("[2FA] Checking device trust status", {
+            userId: loggedInUser.user.id,
+            otpOn: true,
+            device: fullDeviceBuilt,
+            savedDevices,
+            deviceNotSaved,
+            containsCheck: savedDevices.includes(fullDeviceBuilt),
+          });
+
+          if (deviceNotSaved) {
+            console.log("[2FA] 2FA required: device not in saved devices", {
+              userId: loggedInUser.user.id,
+              device: fullDeviceBuilt,
+              savedDevices: loggedInUser.user.settings.saved_devices,
+            });
+            return Promise.resolve({
+              success: true,
+              otp_redirect: true,
+              user: loggedInUser.user,
+            });
+          } else {
+            console.log(
+              "[2FA] 2FA enabled but device is trusted, skipping 2FA",
+              {
+                userId: loggedInUser.user.id,
+                device: fullDeviceBuilt,
+              }
+            );
+          }
+        } else {
+          console.log("[2FA] 2FA not enabled for user", {
+            userId: loggedInUser.user.id,
           });
         }
+
+        setUser(loggedInUser.user);
+
+        return Promise.resolve(loggedInUser);
+      } else {
+        console.log("[2FA] Login API returned failure", {
+          error: loggedInUser?.message,
+        });
+        return Promise.resolve(loggedInUser);
       }
-
-      setUser(loggedInUser.user);
-
-      return Promise.resolve(loggedInUser);
-    } else {
-      return Promise.resolve(loggedInUser);
+    } catch (error: any) {
+      console.log("[2FA] logIn function error", {
+        error: error?.message,
+        stack: error?.stack,
+      });
+      throw error;
     }
   };
 

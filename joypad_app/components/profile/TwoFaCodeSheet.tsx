@@ -73,8 +73,13 @@ const TwoFaCodeSheet = ({
   useEffect(() => {
     if (!visible) {
       resetState();
+    } else {
+      console.log("[2FA] 2FA code sheet opened", {
+        userId,
+        factorSid,
+      });
     }
-  }, [resetState, visible]);
+  }, [resetState, visible, userId, factorSid]);
 
   const handleBlockedClose = useCallback(() => {
     return;
@@ -83,6 +88,10 @@ const TwoFaCodeSheet = ({
   const handleCodeChanged = useCallback(
     (code: string) => {
       setOtpValue(code);
+
+      if (code.length === 6) {
+        console.log("[2FA] OTP code entered (6 digits)");
+      }
 
       if (hasOtpError) {
         setHasOtpError(false);
@@ -93,15 +102,26 @@ const TwoFaCodeSheet = ({
 
   const handleSubmit = useCallback(async () => {
     if (!isOtpComplete) {
+      console.log("[2FA] Submit attempted with incomplete OTP code");
       setHasOtpError(true);
       return;
     }
 
     if (!factorSid || !userId) {
+      console.log("[2FA] Submit failed: missing factorSid or userId", {
+        hasFactorSid: !!factorSid,
+        hasUserId: !!userId,
+      });
       setHasOtpError(true);
       show("Unable to verify the code. Please sign in again.", "error");
       return;
     }
+
+    console.log("[2FA] Submitting OTP code for verification", {
+      userId,
+      factorSid,
+      codeLength: otpValue.length,
+    });
 
     setIsSubmitting(true);
 
@@ -120,6 +140,11 @@ const TwoFaCodeSheet = ({
       });
 
       if (!response || !response.success) {
+        console.log("[2FA] OTP verification failed", {
+          userId,
+          factorSid,
+          error: response?.message,
+        });
         setHasOtpError(true);
 
         const message = response?.message ?? "Invalid verification code. Try again.";
@@ -127,12 +152,22 @@ const TwoFaCodeSheet = ({
         return;
       }
 
+      console.log("[2FA] OTP verification successful", {
+        userId,
+        factorSid,
+      });
+
       await Promise.resolve(onVerified());
 
       show("Authenticator code accepted", "success");
       resetState();
       onClose();
     } catch (error: any) {
+      console.log("[2FA] OTP verification error", {
+        userId,
+        factorSid,
+        error: error?.message,
+      });
       setHasOtpError(true);
 
       const message = error?.message ?? "Failed to verify the authenticator code.";

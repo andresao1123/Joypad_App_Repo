@@ -21,8 +21,8 @@ data access with TypeScript, Node.js, Express, Sequelize and MySQL.
 ### App (joypad_app)
 1. `cd joypad_app && npm install`
 2. Copy `.env.example` to `.env` and fill in the values.
-3. Set `[EXPO_PUBLIC_MODE]=dev` so the app uses the local API.
-4. Set  `[NODE_ENV]=dev`  in joypad_api to use local url
+3. Set `EXPO_PUBLIC_MODE=dev` so the app uses the local API.
+4. Set  `NODE_ENV=dev`  in joypad_api to use local url
 5. `npx expo start`
 
 Both `.env` files must use `dev` mode to test the app against the local API.

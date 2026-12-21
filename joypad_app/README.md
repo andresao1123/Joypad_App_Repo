@@ -10,9 +10,9 @@ Project Description: - The app will be a gaming hub where players browse a vast 
 
 Group Members:
 
-1. Huynh Chau Hai Trieu - 1257137
-2. Andres Felipe Sanchez Perez - 1267907
-3. Vlad Banari - 1273182
+1. Huynh Chau Hai Trieu
+2. Andres Felipe Sanchez Perez 
+3. Vlad Banari
 
 ## Data Source
 

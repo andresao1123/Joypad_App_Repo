@@ -27,11 +27,10 @@ data access with TypeScript, Node.js, Express, Sequelize and MySQL.
 
 Both `.env` files must use `dev` mode to test the app against the local API.
 
-## Operation
-
-https://youtube.com/shorts/Cb8i6baITDo?feature=share
-https://youtube.com/shorts/9amqhUNySwE?feature=share
-https://youtube.com/shorts/LUZxJq3Idxg?feature=share
-https://youtube.com/shorts/of4u0vG1mu4
+## Demo
+- [Sign up and login](https://youtube.com/shorts/Cb8i6baITDo)
+- [Browsing and rating games](https://youtube.com/shorts/9amqhUNySwE)
+- [Discussion threads](https://youtube.com/shorts/LUZxJq3Idxg)
+- [Notifications](https://youtube.com/shorts/of4u0vG1mu4)
 
 
